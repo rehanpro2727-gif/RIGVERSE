@@ -5,11 +5,11 @@
 
 import { AccessoryCategory, BuildStage, RoomTheme } from '@shared/types';
 import type { BuildComponent } from '@/models/build';
+import { Accessory } from '@/models/build';
 import { useBuildStore, useBuildTotals, useSceneStore, useUIStore } from '@/hooks/stores';
 import { ACCESSORY_PRODUCTS, getProduct, type CatalogProduct } from '@/lib/catalog';
 import { formatINR } from '@/lib/totals';
 import { SceneControls } from '@/components/scene-controls';
-import { Accessory } from '@/models/build';
 
 // Catalog entry: display-only fields, separate from the Accessory model
 interface AccessoryCatalogEntry {
@@ -37,7 +37,6 @@ export function StudioPanel() {
 
   const selectedComponents = Object.values(components).filter((c): c is BuildComponent => c !== null);
 
-<<<<<<< HEAD
   // Accessory catalog for studio stage — display-only entries
   const ACCESSORIES: AccessoryCatalogEntry[] = [
     { productId: 'monitor-456', name: 'Monitor 27" QHD', category: AccessoryCategory.MONITOR, price: 18999, description: 'High refresh rate, IPS panel' },
@@ -48,9 +47,8 @@ export function StudioPanel() {
     { productId: 'desk-123', name: 'Gaming Desk', category: AccessoryCategory.DESK, price: 12999, description: 'L-shaped, cable management' },
     { productId: 'decor-456', name: 'RGB Poster', category: AccessoryCategory.DECOR, price: 2999, description: 'Neon cityscape artwork' },
   ];
-=======
+
   const isAccessorySelected = (productId: string) => accessories.some((a) => a.productId === productId);
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
 
   // Add the accessory, or remove it if it is already in the build
   const toggleAccessory = (product: CatalogProduct) => {
@@ -67,10 +65,9 @@ export function StudioPanel() {
     });
   };
 
-<<<<<<< HEAD
   // Handle accessory add/remove — map catalog entry to Accessory model
   const handleAddAccessory = (accessory: AccessoryCatalogEntry) => {
-    const existing = accessories.find(a => a.productId === accessory.productId);
+    const existing = accessories.find((a) => a.productId === accessory.productId);
     if (existing) {
       removeAccessory(accessories.indexOf(existing));
     } else {
@@ -80,7 +77,9 @@ export function StudioPanel() {
         position: [0, 0, 0],
         rotation: [0, 0, 0],
       });
-=======
+    }
+  };
+
   const chooseRoomTheme = (theme: RoomTheme) => {
     setRoomTheme(theme);
     setSceneRoomTheme(theme);
@@ -90,14 +89,13 @@ export function StudioPanel() {
     const report = runCompatibilityCheck();
     if (report.overall === 'FAIL') {
       showToast('Some components have compatibility issues', 'warning');
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
     }
     setStage(BuildStage.SHOWCASE);
   };
 
   // Helper: check if accessory is already selected
-  function isAccessorySelected(productId: string): boolean {
-    return accessories.some(a => a.productId === productId);
+  function isAccessorySelected2(productId: string): boolean {
+    return accessories.some((a) => a.productId === productId);
   }
 
   return (
@@ -144,7 +142,6 @@ export function StudioPanel() {
       <div className="mb-8 glass-panel p-6">
         <h2 className="text-xl font-semibold mb-4">Accessory Catalog</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-<<<<<<< HEAD
           {ACCESSORIES.map((acc) => (
             <div
               key={acc.productId}
@@ -166,32 +163,6 @@ export function StudioPanel() {
               </button>
             </div>
           ))}
-=======
-          {ACCESSORY_PRODUCTS.map((acc) => {
-            const added = isAccessorySelected(acc.id);
-            return (
-              <div
-                key={acc.id}
-                className="p-4 border rounded-lg border-white/10 hover:border-rigverse-neon-violet/30 transition-colors"
-              >
-                <div className="text-center mb-2">
-                  <span className="text-2xl">📦</span>
-                  <h4 className="text-sm font-medium">{acc.name}</h4>
-                </div>
-                <p className="text-xs text-rigverse-muted mb-1">{acc.description}</p>
-                <p className="text-lg font-bold text-rigverse-neon-cyan">{formatINR(acc.price)}</p>
-                <button
-                  onClick={() => toggleAccessory(acc)}
-                  className={`mt-2 px-3 py-1 text-xs font-semibold transition-all duration-150 text-rigverse-neon-violet rounded ${
-                    added ? 'bg-rigverse-neon-violet/20' : 'bg-white/20'
-                  }`}
-                >
-                  {added ? 'Added ✓ (remove)' : 'Add'}
-                </button>
-              </div>
-            );
-          })}
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
         </div>
       </div>
 
@@ -244,15 +215,11 @@ export function StudioPanel() {
           ← Back to Forge
         </button>
         <button onClick={handleContinue} className="flex-1 btn-neon text-lg py-4">
-          Validate &amp; Continue to Showcase
+          Validate & Continue to Showcase
         </button>
       </div>
 
       <SceneControls />
     </div>
   );
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a

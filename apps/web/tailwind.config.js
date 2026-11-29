@@ -5,12 +5,14 @@ module.exports = {
     extend: {
       colors: {
         rigverse: {
-          bg: '#0b0b14',
-          muted: '#9ca3af',
-          'neon-cyan': '#00f3ff',
-          'neon-violet': '#b24bff',
-          'neon-pink': '#ff0080',
-          'neon-amber': '#ffb800',
+          bg: '#050705',
+          muted: '#A6ADA3',
+          panel: '#0B100B',
+          elevated: '#111811',
+          'neon-cyan': '#A5FF00',
+          'neon-violet': '#75E600',
+          'neon-pink': '#A5FF00',
+          'neon-amber': '#75E600',
         },
         // DEFAULT keeps Tailwind's built-in shades (green-500, red-900, ...) intact
         // while allowing bare utilities such as bg-green/10 used in globals.css.

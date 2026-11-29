@@ -7,18 +7,19 @@
 
 @layer base {
   :root {
-    --rigverse-bg: #0b0b14;
-    --rigverse-panel: rgba(15, 15, 30, 0.6);
+    --rigverse-bg: #050705;
+    --rigverse-panel: #0B100B;
+    --rigverse-elevated: #111811;
     --rigverse-glass: rgba(255, 255, 255, 0.03);
-    --rigverse-border: rgba(255, 255, 255, 0.08);
-    --rigverse-border-hover: rgba(255, 255, 255, 0.18);
-    --rigverse-text: #ffffff;
-    --rigverse-muted: #9ca3af;
-    --rigverse-neon-cyan: #00f3ff;
-    --rigverse-neon-violet: #b24bff;
-    --rigverse-neon-pink: #ff0080;
-    --rigverse-neon-amber: #ffb800;
-    --rigverse-shadow-glow: 0 0 30px rgba(0, 243, 255, 0.12);
+    --rigverse-border: rgba(165, 255, 0, 0.18);
+    --rigverse-border-hover: rgba(165, 255, 0, 0.35);
+    --rigverse-text: #F2F5EF;
+    --rigverse-muted: #A6ADA3;
+    --rigverse-neon-cyan: #A5FF00;
+    --rigverse-neon-violet: #75E600;
+    --rigverse-neon-pink: #A5FF00;
+    --rigverse-neon-amber: #75E600;
+    --rigverse-shadow-glow: 0 0 30px rgba(165, 255, 0, 0.12);
     --font-heading: var(--font-orbitron);
     --font-body: var(--font-space-grotesk);
   }
@@ -57,38 +58,38 @@
 
   .glass-panel-hover:hover {
     border-color: var(--rigverse-border-hover);
-    box-shadow: 0 0 45px rgba(0, 243, 255, 0.18);
+    box-shadow: 0 0 45px rgba(165, 255, 0, 0.18);
   }
 
   .neon-text-cyan {
     color: var(--rigverse-neon-cyan);
-    text-shadow: 0 0 14px rgba(0, 243, 255, 0.5);
+    text-shadow: 0 0 14px rgba(165, 255, 0, 0.5);
   }
 
   .neon-text-violet {
     color: var(--rigverse-neon-violet);
-    text-shadow: 0 0 14px rgba(178, 75, 255, 0.5);
+    text-shadow: 0 0 14px rgba(117, 230, 0, 0.5);
   }
 
   .neon-text-pink {
     color: var(--rigverse-neon-pink);
-    text-shadow: 0 0 14px rgba(255, 0, 128, 0.5);
+    text-shadow: 0 0 14px rgba(165, 255, 0, 0.5);
   }
 
   .neon-text-amber {
     color: var(--rigverse-neon-amber);
-    text-shadow: 0 0 14px rgba(255, 184, 0, 0.5);
+    text-shadow: 0 0 14px rgba(117, 230, 0, 0.5);
   }
 
   .btn-neon {
     @apply inline-flex items-center justify-center px-6 py-3 rounded-xl font-semibold transition-all duration-300;
     background: linear-gradient(135deg, var(--rigverse-neon-cyan), var(--rigverse-neon-violet));
     color: #000;
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 20px rgba(165, 255, 0, 0.35);
   }
 
   .btn-neon:hover {
-    box-shadow: 0 0 35px rgba(0, 243, 255, 0.6);
+    box-shadow: 0 0 35px rgba(165, 255, 0, 0.6);
     transform: translateY(-2px);
   }
 
@@ -104,18 +105,18 @@
   .category-card:hover {
     border-color: var(--rigverse-border-hover);
     transform: translateY(-4px);
-    box-shadow: 0 0 40px rgba(0, 243, 255, 0.15);
+    box-shadow: 0 0 40px rgba(165, 255, 0, 0.15);
   }
 
   .category-card.selected {
     border-color: var(--rigverse-neon-cyan);
-    box-shadow: 0 0 45px rgba(0, 243, 255, 0.25);
+    box-shadow: 0 0 45px rgba(165, 255, 0, 0.25);
   }
 
   .price-chip {
     @apply px-3 py-1.5 rounded-lg font-mono text-xs font-bold border;
-    background: rgba(0, 243, 255, 0.1);
-    border-color: rgba(0, 243, 255, 0.35);
+    background: rgba(165, 255, 0, 0.1);
+    border-color: rgba(165, 255, 0, 0.35);
     color: var(--rigverse-neon-cyan);
   }
 
@@ -172,11 +173,11 @@
 @keyframes rigverse-pulse {
   0%, 100% {
     opacity: 0.6;
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 0 20px rgba(165, 255, 0, 0.2);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 40px rgba(0, 243, 255, 0.5);
+    box-shadow: 0 0 40px rgba(165, 255, 0, 0.5);
   }
 }
 

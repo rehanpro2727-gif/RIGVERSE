@@ -1,12 +1,15 @@
-// RIGVERSE — Central Canvas (Phase 2: R3F wired)
+// RIGVERSE — Central Canvas (Phase 2: R3F wired + interactivity)
 // 3D workspace canvas driven by the scene store and build store.
+// Features: OrbitControls, clickable hotspots per component, focus highlight,
+// stage-synced camera presets, view preset buttons.
 
 'use client';
 
 import * as THREE from 'three';
-import { RGBA } from 'three';
-import { Canvas, ThreeElements } from '@react-three/fiber';
+const RGBA = THREE.RGBAFormat;
+import { Canvas, ThreeElements, useFrame, useThree } from '@react-three/fiber';
 import { BlendFunction } from 'postprocessing';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import {
   EffectComposer,
   Bloom,
@@ -18,6 +21,8 @@ import { useSceneStore, useBuildStore } from '@/hooks/stores';
 import { ComponentCategory } from '@shared/types';
 import { DEFAULT_DPR_CAP, MAX_TRIANGLE_BUDGET } from '@shared/types/constants';
 import { BuildComponent, Accessory } from '@/models/build';
+import { SCENES } from '@/stores/scene';
+import { useEffect, useRef } from 'react';
 
 // Fiber's three-types.d.ts declares `declare module 'react'` to extend
 // JSX.IntrinsicElements with ThreeElements, but tsc isn't picking up that
@@ -29,35 +34,103 @@ declare module 'react' {
   }
 }
 
+type MeshStandardMaterial = THREE.MeshStandardMaterial;
+
 const CATEGORY_COLORS: Record<ComponentCategory, string> = {
-  [ComponentCategory.CPU]: '#00f3ff',
-  [ComponentCategory.GPU]: '#b24bff',
-  [ComponentCategory.MOTHERBOARD]: '#ff0080',
-  [ComponentCategory.RAM]: '#ffb800',
-  [ComponentCategory.STORAGE]: '#00f3ff',
-  [ComponentCategory.CASE]: '#b24bff',
-  [ComponentCategory.PSU]: '#ff0080',
-  [ComponentCategory.COOLING]: '#ffb800',
+  [ComponentCategory.CPU]: '#A5FF00',
+  [ComponentCategory.GPU]: '#75E600',
+  [ComponentCategory.MOTHERBOARD]: '#A5FF00',
+  [ComponentCategory.RAM]: '#75E600',
+  [ComponentCategory.STORAGE]: '#A5FF00',
+  [ComponentCategory.CASE]: '#75E600',
+  [ComponentCategory.PSU]: '#A5FF00',
+  [ComponentCategory.COOLING]: '#75E600',
+};
+
+const VIEW_PRESETS: Record<string, { position: [number, number, number]; target: [number, number, number]; fov: number }> = {
+  Isometric: { position: [2.6, 1.6, 3.2], target: [0, 0.3, 0], fov: 50 },
+  Front:     { position: [0, 0.6, 4.2], target: [0, 0.3, 0], fov: 45 },
+  Top:       { position: [0, 5.2, 0.6], target: [0, 0.3, 0], fov: 45 },
+  Side:      { position: [4.2, 0.6, 0], target: [0, 0.3, 0], fov: 45 },
 };
 
 function ComponentMesh({
   comp,
   category,
   boxSegs,
+  focused,
+  onClick,
 }: {
   comp: BuildComponent;
   category: ComponentCategory;
   boxSegs: number;
+  focused: boolean;
+  onClick: (category: ComponentCategory) => void;
 }) {
-  const color = CATEGORY_COLORS[category];
-  const position = comp.position ?? [0, 0, 0];
-  const rotation = comp.rotation ?? [0, 0, 0];
+  const color = new THREE.Color(CATEGORY_COLORS[category]);
+  const emissiveIntensity = focused ? 0.9 : 0.4;
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame(() => {
+    if (meshRef.current) {
+      // gentle hover breathe on focused component
+      const t = performance.now() * 0.002;
+      const mat = meshRef.current.material as MeshStandardMaterial;
+      mat.emissiveIntensity = THREE.MathUtils.lerp(
+        mat.emissiveIntensity,
+        focused ? 0.85 + 0.1 * Math.sin(t * 1.5) : emissiveIntensity,
+        0.05,
+      );
+    }
+  });
 
   return (
-    <mesh position={position} rotation={rotation} castShadow receiveShadow>
+    <mesh
+      ref={meshRef}
+      position={comp.position ?? [0, 0, 0]}
+      rotation={comp.rotation ?? [0, 0, 0]}
+      castShadow
+      receiveShadow
+      onPointerDown={() => onClick(category)}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        (e.currentTarget as any).userData.hovered = true;
+      }}
+      onPointerOut={(e) => {
+        e.stopPropagation();
+        (e.currentTarget as any).userData.hovered = false;
+      }}
+    >
       <boxGeometry args={[0.7, 0.7, 0.7, boxSegs, boxSegs, boxSegs]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={emissiveIntensity} />
     </mesh>
+  );
+}
+
+function HotspotRing({ category, position }: { category: ComponentCategory; position: [number, number, number] }) {
+  const color = CATEGORY_COLORS[category];
+  const { camera } = useThree();
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  // Keep the ring facing the camera (billboard) every frame.
+  useFrame(() => {
+    if (ringRef.current) {
+      ringRef.current.lookAt(camera.position);
+      ringRef.current.rotation.order = 'YXZ';
+    }
+  });
+
+  return (
+    <group position={[position[0], position[1] + 0.62, position[2]]}>
+      <mesh
+        ref={ringRef}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={1.35}
+      >
+        <torusGeometry args={[0.28, 0.035, 16, 32]} />
+        <meshBasicMaterial color={color} transparent opacity={0.9} />
+      </mesh>
+    </group>
   );
 }
 
@@ -65,7 +138,7 @@ function AccessoryMesh({ acc, sphereSegs }: { acc: Accessory; sphereSegs: number
   return (
     <mesh position={acc.position} rotation={acc.rotation} castShadow receiveShadow>
       <sphereGeometry args={[0.3, sphereSegs, sphereSegs]} />
-      <meshStandardMaterial color="#b24bff" emissive="#b24bff" emissiveIntensity={0.3} />
+      <meshStandardMaterial color="#A5FF00" emissive="#A5FF00" emissiveIntensity={0.3} />
     </mesh>
   );
 }
@@ -78,34 +151,72 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
   const triangleBudget = useSceneStore((s) => s.triangleBudget);
   const components = useBuildStore((s) => s.components);
   const accessories = useBuildStore((s) => s.accessories);
+  const focusedCategory = useBuildStore((s) => s.focusedCategory);
+  const setFocusedCategory = useBuildStore((s) => s.setFocusedCategory);
+  const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
+  const updateSceneState = useSceneStore((s) => s.updateSceneState);
 
-  // Map triangle budget → geometry segment detail (1..16). A full box mesh
-  // costs 12 tris × segments² per face, so scale segments roughly with budget.
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+
   const budgetFactor = Math.min(16, Math.max(1, Math.round((triangleBudget ?? MAX_TRIANGLE_BUDGET) / 50000)));
   const boxSegs = Math.min(8, Math.ceil(budgetFactor / 2));
   const sphereSegs = Math.min(32, Math.ceil(budgetFactor * 2));
 
   const cameraPreset = scene?.camera ?? { position: [0, 0.9, 2.4], target: [0, 0.45, 0], fov: 50 };
-  const bgColor = scene?.environment.color ?? '#0B0B14';
+  const bgColor = scene?.environment.color ?? '#050705';
   const envType = scene?.environment.type ?? 'gradient';
 
-  const key = lightingRig?.key ?? { intensity: 2.2, color: '#00E5FF', position: [2.5, 3, 2.5] };
-  const fill = lightingRig?.fill ?? { intensity: 0.8, color: '#7C3AED', position: [-2.5, 2, 1.5] };
-  const rim = lightingRig?.rim ?? { intensity: 1.5, color: '#FF3B8A', position: [0, 2.5, -2.5] };
+  const key = lightingRig?.key ?? { intensity: 2.2, color: '#A5FF00', position: [2.5, 3, 2.5] };
+  const fill = lightingRig?.fill ?? { intensity: 0.8, color: '#75E600', position: [-2.5, 2, 1.5] };
+  const rim = lightingRig?.rim ?? { intensity: 1.5, color: '#A5FF00', position: [0, 2.5, -2.5] };
   const ambient = lightingRig?.ambient ?? { intensity: 0.35, color: '#1A1A2E' };
+
+  // Sync camera preset when stage changes.
+  useEffect(() => {
+    if (!scene) return;
+    const preset = SCENES[stage as 'forge' | 'studio' | 'showcase'] ?? scene;
+    const cam = preset.camera;
+    setCameraPreset({ position: cam.position, target: cam.target, fov: cam.fov });
+    updateSceneState({ cameraPosition: cam.position, cameraTarget: cam.target });
+  }, [stage, scene, setCameraPreset, updateSceneState]);
+
+  // Imperative OrbitControls setup (not an Object3D, so it can't be a JSX child).
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    if (!canvasRef.current || !camera) return;
+    const controls = new OrbitControls(camera, canvasRef.current);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enableZoom = true;
+    controls.enablePan = false;
+    controls.autoRotate = false;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 9;
+    controls.target.set(...cameraPreset.target);
+    controlsRef.current = controls;
+    return () => controls.dispose();
+  }, [camera, cameraPreset]);
+
+  // Pump damping each frame.
+  useFrame(() => {
+    if (controlsRef.current) controlsRef.current.update();
+  });
 
   return (
     <div className={['relative h-full w-full bg-rigverse-bg overflow-hidden', className].filter(Boolean).join(' ')}>
       <Canvas
+        ref={canvasRef}
         camera={{ position: cameraPreset.position, fov: cameraPreset.fov, lookAt: cameraPreset.target }}
         dpr={dprCap ?? DEFAULT_DPR_CAP}
+        shadows
       >
         <ambientLight intensity={ambient.intensity} color={ambient.color} />
         <pointLight intensity={key.intensity} color={key.color} position={key.position} castShadow />
         <pointLight intensity={fill.intensity} color={fill.color} position={fill.position} />
         <pointLight intensity={rim.intensity} color={rim.color} position={rim.position} />
 
-        {/* Environment background: solid / gradient / HDR */}
+        {/* Environment background */}
         {envType === 'solid' ? (
           <primitive object={new THREE.Color(bgColor)} attach="background" />
         ) : envType === 'hdr' ? (
@@ -115,7 +226,7 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
                 const tex = new THREE.DataTexture(
                   new Uint8Array([
                     0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255, 192,
-                    192, 192, 255,
+                    192, 192, 192, 255,
                   ]),
                   2,
                   2,
@@ -128,7 +239,6 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
             attach="background"
           />
         ) : (
-          // gradient: blend two colors via a canvas texture
           <primitive
             object={
               (() => {
@@ -137,7 +247,7 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
                 gradCanvas.height = 256;
                 const ctx = gradCanvas.getContext('2d')!;
                 const top = new THREE.Color(bgColor);
-                const bottom = new THREE.Color('#0B0B14');
+                const bottom = new THREE.Color('#050705');
                 const gradient = ctx.createLinearGradient(0, 0, 0, 256);
                 gradient.addColorStop(0, top.getStyle());
                 gradient.addColorStop(1, bottom.getStyle());
@@ -180,13 +290,18 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
 
         {Object.entries(components).map(([category, comp]) => {
           if (!comp || comp.hidden) return null;
+          const cat = category as ComponentCategory;
           return (
-            <ComponentMesh
-              key={comp.productId}
-              comp={comp}
-              category={category as ComponentCategory}
-              boxSegs={boxSegs}
-            />
+            <group key={comp.productId}>
+              <ComponentMesh
+                comp={comp}
+                category={cat}
+                boxSegs={boxSegs}
+                focused={focusedCategory === cat}
+                onClick={setFocusedCategory}
+              />
+              <HotspotRing category={cat} position={comp.position ?? [0, 0, 0]} />
+            </group>
           );
         })}
 
@@ -194,6 +309,36 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
           <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} />
         ))}
       </Canvas>
+
+      {/* View preset buttons overlay */}
+      <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
+        <h2 className="text-xs font-semibold text-rigverse-muted uppercase tracking-wider ml-2 mb-1">Views</h2>
+        {Object.entries(VIEW_PRESETS).map(([name, preset]) => (
+          <button
+            key={name}
+            onClick={() => {
+              const c = controlsRef.current;
+              if (!c) return;
+              c.target.set(...preset.target);
+              const pos = preset.position;
+              c.object.position.set(pos[0], pos[1], pos[2]);
+              c.update();
+              setCameraPreset({ position: preset.position, target: preset.target, fov: preset.fov });
+            }}
+            className="w-10 h-10 rounded-lg border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-rigverse-muted hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center"
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      {/* Focus chip */}
+      {focusedCategory && (
+        <div className="absolute bottom-6 left-4 z-20 glass-panel px-3 py-1.5 rounded-full border border-rigverse-border/50 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[focusedCategory] }} />
+          <span className="text-[10px] font-semibold text-white uppercase tracking-wider">{focusedCategory}</span>
+        </div>
+      )}
     </div>
   );
 }

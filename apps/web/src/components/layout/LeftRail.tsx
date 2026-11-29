@@ -67,7 +67,7 @@ export function LeftRail({ className }: { className?: string }) {
                 className={`
                   p-3 rounded-xl border border-transparent transition-all duration-200 flex flex-col items-center gap-1.5
                   ${isSelected
-                    ? 'bg-rigverse-neon-cyan/10 border-rigverse-neon-cyan/50 shadow-[0_0_15px_rgba(0,243,255,0.2)]'
+                    ? 'bg-rigverse-neon-cyan/10 border-rigverse-neon-cyan/50 shadow-[0_0_15px_rgba(165,255,0,0.2)]'
                     : 'bg-white/[0.02] text-rigverse-muted hover:bg-white/10 hover:border-white/20'
                   }
                 `}

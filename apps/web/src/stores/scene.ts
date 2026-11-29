@@ -24,13 +24,9 @@ interface SceneStoreState {
   sceneState: SceneState;
   lightingRig: LightingRig | null;
   postFx: PostFXSettings;
-<<<<<<< HEAD
-  dprCap: number;
-=======
   /** Device pixel ratio cap for the renderer */
   dprCap: number;
   /** Maximum triangles the scene may render */
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
   triangleBudget: number;
   isInitialized: boolean;
   activeCameraPreset: CameraPreset | null;
@@ -53,12 +49,12 @@ const forgeScene: SceneDescriptor = {
   id: 'forge',
   camera: { position: [0, 0.9, 2.4], target: [0, 0.45, 0], fov: 50 },
   lighting: {
-    key: { intensity: 2.2, color: '#00E5FF', position: [2.5, 3, 2.5] },
-    fill: { intensity: 0.8, color: '#7C3AED', position: [-2.5, 2, 1.5] },
-    rim: { intensity: 1.5, color: '#FF3B8A', position: [0, 2.5, -2.5] },
+    key: { intensity: 2.2, color: '#A5FF00', position: [2.5, 3, 2.5] },
+    fill: { intensity: 0.8, color: '#75E600', position: [-2.5, 2, 1.5] },
+    rim: { intensity: 1.5, color: '#A5FF00', position: [0, 2.5, -2.5] },
     ambient: { intensity: 0.35, color: '#1A1A2E' },
   },
-  environment: { type: 'gradient', color: '#0B0B14' },
+  environment: { type: 'gradient', color: '#050705' },
   postFx: { bloom: true, bloomIntensity: 0.6, chromaticAberration: false, filmGrain: false, vignette: true },
 };
 
@@ -66,12 +62,12 @@ const studioScene: SceneDescriptor = {
   id: 'studio',
   camera: { position: [0, 0.8, 2.2], target: [0, 0.4, 0], fov: 50 },
   lighting: {
-    key: { intensity: 2.5, color: '#7C3AED', position: [2.5, 3, 2.5] },
-    fill: { intensity: 0.9, color: '#00E5FF', position: [-2.5, 2, 1.5] },
-    rim: { intensity: 1.8, color: '#FF3B8A', position: [0, 2.5, -2.5] },
+    key: { intensity: 2.5, color: '#75E600', position: [2.5, 3, 2.5] },
+    fill: { intensity: 0.9, color: '#A5FF00', position: [-2.5, 2, 1.5] },
+    rim: { intensity: 1.8, color: '#A5FF00', position: [0, 2.5, -2.5] },
     ambient: { intensity: 0.4, color: '#1A1A2E' },
   },
-  environment: { type: 'gradient', color: '#0B0B14' },
+  environment: { type: 'gradient', color: '#050705' },
   postFx: { bloom: true, bloomIntensity: 0.7, chromaticAberration: true, filmGrain: false, vignette: true },
 };
 
@@ -79,12 +75,12 @@ const showcaseScene: SceneDescriptor = {
   id: 'showcase',
   camera: { position: [0, 1.6, 3.4], target: [0, 0.7, 0], fov: 45 },
   lighting: {
-    key: { intensity: 3.0, color: '#00E5FF', position: [2.5, 3, 2.5] },
-    fill: { intensity: 1.0, color: '#7C3AED', position: [-2.5, 2, 1.5] },
-    rim: { intensity: 2.2, color: '#FF3B8A', position: [0, 2.5, -2.5] },
+    key: { intensity: 3.0, color: '#A5FF00', position: [2.5, 3, 2.5] },
+    fill: { intensity: 1.0, color: '#75E600', position: [-2.5, 2, 1.5] },
+    rim: { intensity: 2.2, color: '#A5FF00', position: [0, 2.5, -2.5] },
     ambient: { intensity: 0.5, color: '#1A1A2E' },
   },
-  environment: { type: 'gradient', color: '#0B0B14' },
+  environment: { type: 'gradient', color: '#050705' },
   postFx: { bloom: true, bloomIntensity: 0.8, chromaticAberration: true, filmGrain: true, vignette: true },
 };
 
@@ -111,9 +107,9 @@ export const initialPostFx: PostFXSettings = {
 };
 
 export const initialLightingRig: LightingRig = {
-  key: { intensity: 2.2, color: '#00E5FF', position: [2.5, 3, 2.5] },
-  fill: { intensity: 0.8, color: '#7C3AED', position: [-2.5, 2, 1.5] },
-  rim: { intensity: 1.5, color: '#FF3B8A', position: [0, 2.5, -2.5] },
+  key: { intensity: 2.2, color: '#A5FF00', position: [2.5, 3, 2.5] },
+  fill: { intensity: 0.8, color: '#75E600', position: [-2.5, 2, 1.5] },
+  rim: { intensity: 1.5, color: '#A5FF00', position: [0, 2.5, -2.5] },
   ambient: { intensity: 0.35, color: '#1A1A2E' },
 };
 
@@ -122,7 +118,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 type PersistedScene = Pick<
   SceneStoreState,
   'scene' | 'currentSceneId' | 'sceneState' | 'postFx' | 'dprCap' | 'triangleBudget'
->;
+> & { roomTheme: RoomTheme };
 
 export const useSceneStore = create<SceneStoreState>()(
   persist(
@@ -191,25 +187,11 @@ export const useSceneStore = create<SceneStoreState>()(
       },
 
       setDprCap(dpr) {
-<<<<<<< HEAD
-        set({
-          ...get(),
-          dprCap: dpr,
-        });
-      },
-
-      setTriangleBudget(budget) {
-        set({
-          ...get(),
-          triangleBudget: budget,
-        });
-=======
         set({ dprCap: clamp(dpr, MOBILE_MAX_DPR, DEFAULT_DPR_CAP) });
       },
 
       setTriangleBudget(budget) {
         set({ triangleBudget: clamp(Math.round(budget), MIN_TRIANGLE_BUDGET, MAX_TRIANGLE_BUDGET) });
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
       },
     }),
     {
@@ -224,10 +206,7 @@ export const useSceneStore = create<SceneStoreState>()(
         postFx: state.postFx,
         dprCap: state.dprCap,
         triangleBudget: state.triangleBudget,
-<<<<<<< HEAD
         roomTheme: state.sceneState.roomTheme,
-=======
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
       }),
     },
   ),

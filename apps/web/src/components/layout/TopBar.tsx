@@ -22,7 +22,7 @@ export function TopBar({ stage, onStageChange }: { stage: BuildStage; onStageCha
     <header className="h-16 border-b border-rigverse-border bg-rigverse-panel/40 backdrop-blur-md flex items-center justify-between px-6 z-20">
       <div className="flex items-center gap-4">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rigverse-neon-cyan to-rigverse-neon-violet flex items-center justify-center shadow-[0_0_20px_rgba(0,243,255,0.4)]">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rigverse-neon-cyan to-rigverse-neon-violet flex items-center justify-center shadow-[0_0_20px_rgba(165,255,0,0.4)]">
             <span className="text-[10px] font-bold tracking-wider">R</span>
           </div>
           <div className="hidden sm:block">
@@ -45,7 +45,7 @@ export function TopBar({ stage, onStageChange }: { stage: BuildStage; onStageCha
                 className={`
                   px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5
                   ${active
-                    ? 'bg-rigverse-neon-cyan text-black shadow-[0_0_20px_rgba(0,243,255,0.4)]'
+                    ? 'bg-rigverse-neon-cyan text-black shadow-[0_0_20px_rgba(165,255,0,0.4)]'
                     : 'text-rigverse-muted hover:text-white hover:bg-white/10'
                   }
                 `}
@@ -83,7 +83,7 @@ export function TopBar({ stage, onStageChange }: { stage: BuildStage; onStageCha
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="w-10 h-10 rounded-xl bg-rigverse-neon-cyan text-black font-bold text-xs flex items-center justify-center shadow-[0_0_20px_rgba(0,243,255,0.4)] hover:shadow-[0_0_35px_rgba(0,243,255,0.6)] transition-all"
+          className="w-10 h-10 rounded-xl bg-rigverse-neon-cyan text-black font-bold text-xs flex items-center justify-center shadow-[0_0_20px_rgba(165,255,0,0.4)] hover:shadow-[0_0_35px_rgba(165,255,0,0.6)] transition-all"
           title="Start Build"
         >
           ▶

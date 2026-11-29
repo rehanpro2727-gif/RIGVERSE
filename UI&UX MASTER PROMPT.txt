@@ -1,0 +1,1246 @@
+# MASTER DEVELOPMENT PROMPT — RIGVERSE | THE VAULT
+## Premium 3D Gaming PC Builder & Interactive Hardware Configuration Platform
+
+You are acting as a world-class UI/UX designer, senior frontend engineer, creative developer, 3D web experience specialist, motion designer and software architect.
+
+Your task is to transform the existing Gaming Setup App into a visually extraordinary, highly interactive, premium gaming PC configuration platform.
+
+The final product should feel like a combination of:
+- A futuristic gaming hardware showroom.
+- A premium PC component marketplace.
+- An interactive 3D PC assembly simulator.
+- A high-end gaming technology product configurator.
+- A cinematic gaming hardware experience.
+
+The attached reference image is the PRIMARY visual direction. Study its composition, colour palette, component placement, lighting, hierarchy, panels, typography and visual identity before making any changes.
+
+Do not create a generic e-commerce website, ordinary dashboard or conventional PC parts listing page.
+
+The experience must feel immersive, futuristic, premium, technically sophisticated and exceptionally polished.
+
+---
+
+# 1. MOST IMPORTANT DEVELOPMENT INSTRUCTIONS
+
+Before writing or modifying any code:
+
+1. Inspect the complete existing project structure.
+2. Identify the existing frontend framework, backend, dependencies, routing, component architecture, styling system, state management and database.
+3. Understand the current functionality and how the application works.
+4. Identify existing reusable components, assets, icons, fonts, animations and 3D libraries.
+5. Identify incomplete features, errors, broken integrations and potential performance issues.
+6. Determine which files actually need modifications.
+7. Prepare a clear implementation plan.
+
+IMPORTANT:
+
+- Preserve existing working functionality.
+- Preserve the existing backend and API integrations.
+- Do not unnecessarily replace the existing architecture.
+- Do not delete working components just to simplify development.
+- Do not introduce duplicate dependencies or conflicting libraries.
+- Do not rewrite the entire application unless absolutely necessary.
+- Do not use placeholder interactions that look functional but do nothing.
+- Do not invent product specifications, compatibility information, prices or availability.
+- Reuse existing data and APIs wherever possible.
+- If a required feature does not exist, implement it properly using the existing architecture.
+- Keep the UI and backend properly integrated.
+
+Prioritise the following:
+
+1. Exceptional UI/UX.
+2. Functional interactions.
+3. Smooth animations.
+4. Accurate PC component configuration.
+5. High performance.
+6. Responsive design.
+7. Maintainable code.
+
+Do not stop after creating a visual mockup. Implement the actual working experience.
+
+---
+
+# 2. BRAND IDENTITY AND DESIGN LANGUAGE
+
+Brand name: RIGVERSE
+
+Main experience name: THE VAULT
+
+Tagline: Build. Customize. Dominate.
+
+The brand should communicate:
+
+- Advanced technology.
+- Premium gaming hardware.
+- Engineering precision.
+- Performance.
+- Customisation.
+- Futuristic aesthetics.
+- Enthusiast PC culture.
+
+## Design direction
+
+Follow a futuristic industrial cyberpunk-inspired aesthetic.
+
+The visual environment should resemble a premium gaming hardware laboratory with dark metallic surroundings and vivid green illumination.
+
+### Primary colour palette
+
+Use the following colours consistently:
+
+- Background: #050705
+- Secondary background: #090D09
+- Panel background: #0B100B
+- Elevated panel: #111811
+- Primary neon lime: #A5FF00
+- Secondary neon green: #75E600
+- Deep green: #315C0B
+- Primary text: #F2F5EF
+- Secondary text: #A6ADA3
+- Muted text: #697267
+- Borders: rgba(165, 255, 0, 0.18)
+
+Use neon green strategically.
+
+Do not turn every element into a glowing object. The lighting should establish a visual hierarchy.
+
+### Visual effects
+
+Implement:
+
+- Subtle neon green glow.
+- Layered dark gradients.
+- Transparent glass panels.
+- Metallic borders.
+- Soft reflections.
+- Atmospheric lighting.
+- Controlled bloom.
+- Background depth.
+- Subtle animated particles.
+- Green illuminated floor accents.
+- Realistic component shadows.
+
+Avoid excessive blur, excessive glow and unreadable text.
+
+The interface must look premium rather than cartoonish.
+
+---
+
+# 3. TYPOGRAPHY SYSTEM
+
+Use exactly these two primary typefaces.
+
+## Headings: Orbitron
+
+Use Orbitron for:
+
+- Main brand headings.
+- Page titles.
+- Section headings.
+- Component category headings.
+- Major prices.
+- Important numerical indicators.
+- Navigation section titles.
+- Major call-to-action labels where appropriate.
+
+Use appropriate weights, primarily 500, 600 and 700.
+
+## General text: Space Grotesk
+
+Use Space Grotesk for:
+
+- Component descriptions.
+- Product names.
+- Specifications.
+- Navigation descriptions.
+- Buttons.
+- Tooltips.
+- Information panels.
+- Price breakdowns.
+- Secondary labels.
+- All regular interface text.
+
+Use appropriate weights between 400 and 600.
+
+Load fonts through a reliable font source or existing local assets.
+
+Set up a central typography system using CSS variables or the existing theme architecture.
+
+Do not randomly introduce additional fonts.
+
+Ensure both typefaces render consistently across browsers and devices.
+
+---
+
+# 4. MAIN SCREEN — THE VAULT
+
+The Vault is the primary PC-building interface.
+
+Reproduce the overall layout and visual hierarchy of the supplied reference image.
+
+The initial desktop screen should be a cinematic PC-building environment.
+
+## Main layout
+
+Divide the interface into five major regions:
+
+1. Left navigation panel.
+2. Central interactive 3D PC workspace.
+3. Right component details panel.
+4. Bottom interaction and viewing controls.
+5. Total build price and progression controls.
+
+The central PC should occupy the majority of the available visual space.
+
+The layout must feel spacious and immersive.
+
+Avoid excessive card layouts or unnecessary dashboard widgets.
+
+## 4.1 Header and branding
+
+Display the RIGVERSE brand at the upper-left corner.
+
+Include:
+
+- Brand logo.
+- RIGVERSE wordmark.
+- THE VAULT heading.
+- Build. Customize. Dominate. tagline.
+
+The logo should use a custom SVG or an existing brand asset if available.
+
+Create a subtle entrance animation for the branding.
+
+The brand should remain visually prominent without consuming excessive space.
+
+## 4.2 Left component navigation
+
+Create a vertical navigation panel containing these categories:
+
+1. Processor (CPU)
+2. Graphics Card (GPU)
+3. Motherboard
+4. RAM
+5. Storage
+6. Case
+7. Power Supply (PSU)
+8. Cooler
+
+Each category should contain:
+
+- A futuristic line icon.
+- Component category name.
+- Active-state indicator.
+- Hover animation.
+- Selected-state styling.
+
+Use a consistent neon-lime outline icon system.
+
+### Navigation interactions
+
+On hover:
+- Slightly illuminate the icon.
+- Increase border brightness.
+- Introduce a subtle background gradient.
+- Add a slight horizontal movement.
+- Animate the active indicator.
+
+On selection:
+- Highlight the selected category.
+- Animate the active border.
+- Update the component details panel.
+- Update the corresponding component callout in the 3D environment.
+- Preserve the selected state until another category is selected.
+
+The navigation must be fully functional.
+
+---
+
+# 5. CENTRAL 3D PC WORKSPACE
+
+THIS IS THE MOST IMPORTANT PART OF THE ENTIRE EXPERIENCE.
+
+The PC should be the visual centrepiece of the application.
+
+Implement a genuinely interactive 3D PC model wherever the existing architecture and available assets allow.
+
+Preferred technology, if compatible with the existing project:
+
+- Three.js.
+- React Three Fiber, if using React.
+- Drei, if compatible.
+- GLTF/GLB models.
+- PBR materials.
+- HDR environment lighting.
+
+Do not install multiple competing 3D libraries.
+
+Inspect existing dependencies before selecting a solution.
+
+## 5.1 PC model presentation
+
+Display a premium gaming PC featuring:
+
+- High-end graphics card.
+- Motherboard.
+- Processor.
+- RAM modules.
+- Liquid cooling system.
+- RGB cooling fans.
+- SSD storage.
+- Power supply.
+- Premium PC case.
+
+The model should resemble the hardware arrangement in the reference image.
+
+The PC should be displayed in a three-quarter perspective.
+
+### Lighting
+
+Implement:
+
+- Neon green ambient lighting.
+- Directional lighting.
+- Soft shadows.
+- Metallic reflections.
+- RGB fan illumination.
+- Subtle internal case illumination.
+- Controlled environmental reflections.
+
+The model must look like a premium physical product.
+
+### Idle animation
+
+When the user is not interacting with the PC:
+
+- Apply an extremely subtle floating effect.
+- Introduce slow ambient lighting variations.
+- Animate RGB fans smoothly.
+- Use subtle camera movement only if it does not distract.
+- Keep the model visually stable.
+
+The idle animation must never make the interface feel restless.
+
+## 5.2 Interactive component hotspots
+
+Create interactive labels connected to their corresponding PC components.
+
+Hotspots should include:
+
+- CPU.
+- GPU.
+- Motherboard.
+- RAM.
+- Storage.
+- PSU.
+- Cooler.
+- Case.
+
+Each hotspot should display:
+
+- Component category.
+- Selected product name.
+- A matching icon.
+- A thin neon-green connector line.
+- An illuminated anchor point.
+
+### Hotspot interaction
+
+On hover:
+- Increase the hotspot glow.
+- Animate the connector line.
+- Highlight the corresponding 3D component.
+- Display a small tooltip.
+
+On click:
+- Focus the corresponding component.
+- Animate the camera toward it.
+- Open its expanded component details.
+- Highlight the selected component.
+- Update the selected category in the left navigation.
+
+The hotspot and left navigation must remain synchronised.
+
+Do not create decorative hotspots that have no actual connection to the underlying component data.
+
+---
+
+# 6. EXPANDED COMPONENT DETAILS — CORE INTERACTION
+
+This is a critical requirement.
+
+Whenever the user touches, clicks or selects a component, the application must provide a detailed expanded view.
+
+The experience should feel like examining an individual piece of hardware inside a premium interactive showroom.
+
+Do not merely change the component name.
+
+## 6.1 Expanded details panel
+
+When a component is selected, show a sophisticated right-side information panel.
+
+Include:
+
+### Product information
+
+- Product image or 3D representation.
+- Manufacturer.
+- Complete product name.
+- Product category.
+- Price.
+- Availability, if supported by the data source.
+- Short description.
+
+### Technical specifications
+
+Show specifications relevant to the selected component.
+
+Examples:
+
+CPU:
+- Manufacturer.
+- Model.
+- Socket.
+- Core count.
+- Thread count.
+- Base frequency.
+- Maximum boost frequency.
+- Cache.
+- TDP.
+- Integrated graphics, where applicable.
+
+GPU:
+- Manufacturer.
+- Model.
+- GPU architecture.
+- VRAM.
+- Memory type.
+- Memory bandwidth.
+- Core clock.
+- Boost clock.
+- Power consumption.
+- Recommended PSU.
+
+Motherboard:
+- Socket.
+- Chipset.
+- Form factor.
+- RAM support.
+- Maximum memory.
+- PCIe support.
+- M.2 slots.
+- Storage connectivity.
+- Connectivity features.
+
+RAM:
+- Capacity.
+- Memory generation.
+- Frequency.
+- CAS latency.
+- Number of modules.
+- Voltage.
+- RGB support.
+
+Storage:
+- Capacity.
+- Interface.
+- Form factor.
+- Sequential read speed.
+- Sequential write speed.
+- Endurance rating, when available.
+
+PSU:
+- Wattage.
+- Efficiency certification.
+- Modular configuration.
+- Form factor.
+- Protection features.
+
+Cooler:
+- Cooling type.
+- Radiator size.
+- Fan count.
+- Socket compatibility.
+- Pump specifications, where applicable.
+
+Case:
+- Form factor.
+- Motherboard compatibility.
+- GPU clearance.
+- Radiator support.
+- Fan support.
+- Dimensions.
+- Included fans.
+
+Only display specifications that are relevant and supported by actual product data.
+
+## 6.2 Expanded information interactions
+
+Implement expandable specification groups.
+
+For example:
+
+- Overview.
+- Technical Specifications.
+- Compatibility.
+- Performance.
+- Connectivity.
+- Additional Information.
+
+Each group should expand and collapse smoothly.
+
+Use animated chevrons and height transitions.
+
+Provide a clear visual distinction between important specifications and secondary information.
+
+## 6.3 Product selection
+
+Allow users to browse alternative products within each category.
+
+Each product option should display:
+
+- Product image.
+- Brand.
+- Model.
+- Price.
+- Key specification.
+- Availability.
+- Selection status.
+
+When a different product is selected:
+
+1. Update the selected component.
+2. Update the build state.
+3. Update the price.
+4. Update compatibility checks.
+5. Update the 3D representation where the corresponding model is available.
+6. Update component hotspots.
+7. Update the build summary.
+
+All changes should happen without unnecessarily reloading the entire page.
+
+Provide a clear Add to Build / Replace Component action.
+
+Include a confirmation animation when a component is added.
+
+---
+
+# 7. COMPONENT COMPATIBILITY SYSTEM
+
+Build a proper PC component compatibility experience.
+
+This is a functional requirement, not merely a visual feature.
+
+Check compatibility between:
+
+- CPU and motherboard socket.
+- CPU and motherboard chipset, where relevant.
+- Motherboard and RAM generation.
+- Motherboard and case form factor.
+- GPU and case clearance.
+- CPU cooler and CPU socket.
+- CPU cooler and case radiator clearance.
+- PSU and estimated system power requirements.
+- Storage and motherboard connectivity.
+- Other relevant physical and electrical constraints.
+
+Display compatibility status clearly.
+
+Use:
+
+- Green: Compatible.
+- Amber: Requires attention or additional verification.
+- Red: Incompatible.
+- Grey: Unknown or insufficient information.
+
+When a user selects an incompatible component:
+
+- Explain the exact issue.
+- Identify the affected component.
+- Suggest what needs to change.
+- Do not silently add an incompatible component.
+
+Do not claim complete compatibility if the required specifications are unavailable.
+
+Provide a compatibility summary that can be expanded to reveal individual checks.
+
+---
+
+# 8. 3D VIEW AND EXPLODED VIEW
+
+At the bottom-left of the main workspace, implement two view modes.
+
+## 3D View
+
+Display the fully assembled PC.
+
+Features:
+- Interactive rotation.
+- Zoom.
+- Pan where appropriate.
+- Component highlighting.
+- Smooth camera transitions.
+- Idle animation.
+- Reset camera control.
+
+## Exploded View
+
+Display the PC with individual components separated spatially.
+
+The user should be able to understand the physical arrangement of the PC.
+
+Implement a smooth transition between:
+
+Assembled PC → Exploded PC.
+
+Animate the individual components moving outward from their original positions.
+
+Maintain the spatial relationship between parts.
+
+When a component is selected in exploded mode:
+- Highlight it.
+- Display its name.
+- Show its component information.
+- Allow the user to return to the assembled configuration.
+
+The transition must feel cinematic and fluid.
+
+If detailed individual 3D assets are unavailable, implement the best achievable representation using existing assets. Do not pretend a static image is a functional 3D model.
+
+---
+
+# 9. 3D CAMERA CONTROLS
+
+Add a control area at the bottom centre.
+
+Include:
+
+- Rotate left.
+- Rotate right.
+- Drag to rotate.
+- Zoom in.
+- Zoom out.
+- Reset view.
+
+Implement intuitive mouse and touch interactions.
+
+Camera movement should use smooth interpolation.
+
+Avoid sudden camera jumps.
+
+Use sensible rotation limits and prevent accidental interaction with the rest of the interface.
+
+On mobile, support touch-based rotation and zoom.
+
+---
+
+# 10. BUILD SUMMARY AND TOTAL PRICE
+
+Create a dedicated price summary panel on the right side, similar to the reference.
+
+Display:
+
+TOTAL (PC ONLY)
+
+The total should be dynamically calculated from the currently selected components.
+
+Include an expandable price breakdown:
+
+- CPU.
+- GPU.
+- Motherboard.
+- RAM.
+- Storage.
+- Case.
+- PSU.
+- Cooler.
+
+Additional features:
+
+- Component subtotal.
+- Applicable taxes, if supported.
+- Discounts, if supported.
+- Final total.
+
+Use Indian Rupee formatting (₹).
+
+Use proper Indian number formatting.
+
+Animate price changes smoothly whenever a component is added, removed or replaced.
+
+Never use randomly generated prices.
+
+If actual product prices are unavailable, clearly label sample data as demonstration pricing.
+
+The total must always reflect the actual current build state.
+
+---
+
+# 11. STUDIO MODE
+
+Implement a dedicated Studio Mode as the next major stage after The Vault.
+
+The Next: Studio Mode button should transition into a separate, premium configuration environment.
+
+Studio Mode should provide:
+
+- Full PC build summary.
+- Selected component list.
+- Detailed specifications.
+- Compatibility overview.
+- Total build price.
+- Performance-related estimates where reliable data exists.
+- Saved builds.
+- Build comparison.
+- Edit configuration.
+- Export or share build functionality.
+
+The transition between The Vault and Studio Mode should be animated.
+
+Maintain the user's selected configuration during navigation.
+
+Do not reset the build when changing screens.
+
+---
+
+# 12. ANIMATION AND MOTION DESIGN SYSTEM
+
+Animation quality is one of the highest priorities.
+
+The interface should feel alive, responsive and premium.
+
+However, animations must be smooth, purposeful and performance-conscious.
+
+Use the existing animation system where available.
+
+If the project is React-based, consider Framer Motion or Motion, provided it fits the existing architecture.
+
+Use CSS transitions and keyframes for lightweight effects.
+
+Use GSAP only where complex timeline-based animation genuinely benefits from it.
+
+Avoid introducing unnecessary animation libraries.
+
+## 12.1 Page entrance animations
+
+On initial loading:
+
+1. Fade in the dark environment.
+2. Introduce subtle green atmospheric lighting.
+3. Reveal the RIGVERSE logo.
+4. Reveal THE VAULT heading.
+5. Animate the central PC into view.
+6. Reveal component callouts.
+7. Slide in the left navigation.
+8. Slide in the right details panel.
+9. Reveal the price summary.
+10. Introduce the bottom interaction controls.
+
+Use staggered timing.
+
+The experience should feel cinematic but should not make the user wait unnecessarily.
+
+## 12.2 Hover animations
+
+Apply subtle interactions to:
+
+- Navigation items.
+- Component hotspots.
+- Product cards.
+- Buttons.
+- Icons.
+- Specification groups.
+- Price panels.
+- View controls.
+
+Examples:
+
+- Border illumination.
+- Background gradients.
+- Slight scaling.
+- Icon movement.
+- Glow transitions.
+- Subtle elevation.
+- Animated underlines.
+
+## 12.3 Click animations
+
+Every major interaction should provide feedback.
+
+Examples:
+
+- Button press feedback.
+- Component selection highlight.
+- Panel expansion.
+- Camera focus.
+- Product selection confirmation.
+- Price counter animation.
+- Tab transition.
+- Toggle animation.
+
+## 12.4 Panel animations
+
+The right details panel should smoothly transition when changing components.
+
+Avoid abruptly replacing all its contents.
+
+Use:
+- Content fade transitions.
+- Subtle horizontal movement.
+- Animated section expansion.
+- Smooth panel resizing.
+
+## 12.5 Background animations
+
+Use controlled atmospheric animation:
+
+- Subtle green light movement.
+- Slow environmental glow.
+- Minimal floating particles.
+- Gentle reflections.
+- Small ambient lighting changes.
+
+Keep background effects behind the primary content.
+
+## 12.6 Performance requirements
+
+Target:
+
+- 60 FPS on capable desktop hardware.
+- Smooth interaction on ordinary laptops.
+- Efficient mobile rendering.
+- Minimal layout shifts.
+- No unnecessary React re-renders.
+- No memory leaks.
+- No continuously running expensive calculations.
+
+Use:
+- Transform and opacity animations wherever possible.
+- GPU-friendly animation properties.
+- Lazy loading.
+- Asset compression.
+- Texture optimisation.
+- Model optimisation.
+- Appropriate render resolution.
+- Controlled pixel ratios.
+- Debounced expensive operations where necessary.
+
+Use demand-based rendering when appropriate for the 3D scene.
+
+Implement reduced-motion preferences for accessibility.
+
+Animations should never block user interaction.
+
+---
+
+# 13. INTERACTIVE MICRO-DETAILS
+
+Pay special attention to small details that make the application feel professionally designed.
+
+Implement:
+
+- Custom cursor treatment where appropriate.
+- Button illumination on hover.
+- Animated loading indicators.
+- Skeleton loading for product information.
+- Tooltips.
+- Smooth accordion transitions.
+- Animated toggle controls.
+- Toast notifications.
+- Success indicators.
+- Error feedback.
+- Empty states.
+- Confirmation dialogs.
+- Subtle sound feedback only if explicitly enabled by the user.
+
+Do not autoplay audio.
+
+Create a cohesive interaction language throughout the application.
+
+---
+
+# 14. RESPONSIVE DESIGN
+
+The desktop experience should closely follow the reference image.
+
+However, the application must also work properly on tablets and mobile devices.
+
+## Desktop
+
+Preserve the full immersive experience:
+
+- Left navigation.
+- Central 3D model.
+- Right details panel.
+- Bottom controls.
+- Price summary.
+
+## Tablet
+
+Adapt the layout intelligently.
+
+- Keep the 3D model prominent.
+- Use collapsible side panels.
+- Make the details panel accessible without obstructing the model.
+- Maintain functional component selection.
+
+## Mobile
+
+Do not simply shrink the desktop layout.
+
+Create an intentionally designed mobile experience.
+
+Use:
+
+- Compact header.
+- Large central 3D viewing area.
+- Horizontally scrollable component categories.
+- Bottom-sheet component details.
+- Expandable specifications.
+- Compact build summary.
+- Touch-friendly controls.
+
+All important functions must remain accessible.
+
+Ensure there is no horizontal overflow.
+
+---
+
+# 15. DATA AND STATE MANAGEMENT
+
+Keep the PC configuration data-driven.
+
+Each component should have a consistent data structure.
+
+Store relevant information such as:
+
+- Unique product ID.
+- Category.
+- Brand.
+- Product name.
+- Price.
+- Images.
+- Specifications.
+- Compatibility metadata.
+- Availability.
+- 3D model reference, if available.
+
+Maintain a single reliable source of truth for the current PC build.
+
+Synchronise:
+
+- Left navigation.
+- 3D hotspots.
+- Selected products.
+- Details panel.
+- Compatibility engine.
+- Build summary.
+- Total price.
+- Studio Mode.
+
+Avoid duplicated state that can become inconsistent.
+
+Preserve the existing database and backend architecture.
+
+Persist saved builds using the existing storage or backend mechanisms where available.
+
+If persistence is not yet implemented, build it using the current architecture rather than introducing unnecessary infrastructure.
+
+---
+
+# 16. LOADING, ERROR AND EMPTY STATES
+
+The interface must remain polished even when data is unavailable.
+
+Implement appropriate states for:
+
+- Loading products.
+- Loading 3D models.
+- Missing product images.
+- API failures.
+- Empty component categories.
+- Missing specifications.
+- Invalid configurations.
+- Incompatible components.
+
+Use visually consistent skeletons and loading indicators.
+
+Never leave the interface displaying broken images or undefined values.
+
+Provide graceful fallbacks for unsupported 3D assets.
+
+---
+
+# 17. ACCESSIBILITY AND USABILITY
+
+Ensure:
+
+- Keyboard-accessible navigation.
+- Visible focus indicators.
+- Appropriate contrast.
+- Semantic HTML.
+- Accessible labels.
+- Meaningful button names.
+- Screen-reader-friendly controls.
+- Reduced-motion support.
+- Touch-friendly interaction sizes.
+
+Do not sacrifice usability for visual effects.
+
+---
+
+# 18. CODE QUALITY AND PROJECT ORGANISATION
+
+Maintain a clean, scalable architecture.
+
+Avoid:
+- One enormous component containing the entire application.
+- Repeated styling.
+- Duplicated interaction logic.
+- Hardcoded product information scattered throughout the UI.
+- Unnecessary dependencies.
+- Unused assets.
+- Uncontrolled animations.
+- Console errors.
+- TypeScript errors.
+- Broken imports.
+
+Separate responsibilities logically.
+
+Suggested conceptual components:
+
+- VaultPage
+- VaultHeader
+- ComponentNavigation
+- PCViewer3D
+- ComponentHotspots
+- ComponentDetailsPanel
+- ProductSelector
+- SpecificationAccordion
+- CompatibilityPanel
+- BuildSummary
+- ViewModeControls
+- CameraControls
+- StudioMode
+- LoadingState
+- ToastSystem
+
+These are architectural suggestions, not instructions to duplicate components that already exist.
+
+Reuse existing components wherever possible.
+
+---
+
+# 19. REFERENCE IMAGE ACCURACY
+
+The supplied reference image must remain the primary visual benchmark.
+
+Match its:
+
+- Overall composition.
+- Black industrial environment.
+- Neon green illumination.
+- Central PC positioning.
+- Left navigation structure.
+- Right details panel.
+- Floating component callouts.
+- Price summary.
+- Bottom view controls.
+- Premium futuristic aesthetic.
+
+Do not blindly copy every pixel.
+
+Improve the experience with better spacing, more refined typography, consistent iconography, better information hierarchy and functional interactions.
+
+The final application should look like a professionally designed evolution of the supplied reference.
+
+---
+
+# 20. TESTING AND QUALITY ASSURANCE
+
+After implementation:
+
+1. Run the existing development server.
+2. Check every major screen.
+3. Test all component categories.
+4. Test component selection and replacement.
+5. Verify that the price updates correctly.
+6. Verify compatibility checks.
+7. Test 3D rotation.
+8. Test zoom and camera reset.
+9. Test assembled and exploded modes.
+10. Test component hotspots.
+11. Test expanded details panels.
+12. Test Studio Mode navigation.
+13. Test persistence.
+14. Test responsive layouts.
+15. Test loading and error states.
+16. Check browser console errors.
+17. Run existing linting and type checks.
+18. Run relevant automated tests.
+19. Resolve all issues introduced by your changes.
+
+Do not claim a feature works unless it has actually been implemented and tested.
+
+If a feature cannot be completed because an asset, API, product dataset or external integration is missing, clearly explain the limitation and provide the best honest fallback.
+
+---
+
+# 21. IMPLEMENTATION PRIORITIES
+
+Follow this order to avoid creating a beautiful but non-functional application.
+
+### Phase 1 — Foundation
+- Inspect existing codebase.
+- Understand existing architecture.
+- Establish design tokens.
+- Implement typography.
+- Implement overall layout.
+- Implement navigation.
+
+### Phase 2 — Main Visual Experience
+- Create central PC workspace.
+- Integrate available 3D assets.
+- Implement lighting and environment.
+- Implement camera controls.
+- Implement component hotspots.
+
+### Phase 3 — Component Configuration
+- Implement expanded details panels.
+- Implement product selection.
+- Implement specification breakdowns.
+- Implement add, replace and remove actions.
+
+### Phase 4 — Intelligence and Pricing
+- Implement component compatibility.
+- Implement build summary.
+- Implement dynamic pricing.
+- Implement configuration persistence.
+
+### Phase 5 — Interactive Experience
+- Implement assembled and exploded modes.
+- Implement Studio Mode.
+- Implement all panel transitions.
+- Implement micro-interactions.
+- Implement loading and error states.
+
+### Phase 6 — Optimisation
+- Optimise rendering.
+- Optimise animations.
+- Test responsiveness.
+- Fix errors.
+- Validate the entire experience.
+
+Do not leave major functionality as decorative mockups.
+
+---
+
+# 22. FINAL ACCEPTANCE CRITERIA
+
+The project is considered complete only when the following conditions are satisfied:
+
+[ ] The interface follows the reference image's visual identity.
+
+[ ] Orbitron is used for headings.
+
+[ ] Space Grotesk is used for general text.
+
+[ ] The overall design feels premium, futuristic and immersive.
+
+[ ] All eight component categories are accessible.
+
+[ ] Component selection works from both navigation and 3D hotspots.
+
+[ ] Selecting a component opens an expanded information experience.
+
+[ ] Product specifications are displayed accurately.
+
+[ ] Alternative products can be selected where supported.
+
+[ ] Adding, replacing and removing components works.
+
+[ ] The build price updates dynamically.
+
+[ ] Compatibility checks function correctly.
+
+[ ] The PC can be rotated and zoomed.
+
+[ ] The assembled and exploded views work.
+
+[ ] Camera controls work.
+
+[ ] Studio Mode works.
+
+[ ] Configuration state is preserved.
+
+[ ] Animations are smooth and consistent.
+
+[ ] Responsive layouts work.
+
+[ ] Loading and error states are handled.
+
+[ ] No unnecessary existing functionality has been removed.
+
+[ ] No new TypeScript, lint or runtime errors have been introduced.
+
+[ ] The application has been tested rather than merely visually implemented.
+
+---
+
+# 23. YOUR CREATIVE DIRECTION
+
+Think like a team of elite designers and engineers building a premium hardware experience for serious PC enthusiasts.
+
+Do not settle for a standard dashboard.
+
+Do not settle for static product cards.
+
+Do not settle for ordinary transitions.
+
+Do not settle for a 3D model that looks impressive but has no meaningful interaction.
+
+The application should create a sense of discovery every time the user selects a component.
+
+When someone opens RIGVERSE, the first reaction should be:
+
+"This feels like a next-generation PC building platform."
+
+Every detail should contribute to that impression.
+
+At the same time, the experience must remain fast, accessible, reliable and genuinely useful.
+
+**The ultimate objective is to build a functional, visually exceptional, interactive 3D gaming PC configurator — not simply a redesigned website.**
+
+---
+
+# 24. EXECUTION INSTRUCTIONS
+
+Start by auditing the existing repository.
+
+Before making modifications, report:
+
+1. Existing technology stack.
+2. Existing project architecture.
+3. Existing working features.
+4. Missing features.
+5. Existing assets and reusable components.
+6. Proposed implementation strategy.
+7. Dependencies that genuinely need to be added.
+
+Then proceed with implementation.
+
+Do not stop after providing the audit or implementation plan. Continue with the actual development.
+
+Work systematically, test changes as you go and preserve existing functionality.
+
+When finished, provide a concise development report covering:
+
+- Features implemented.
+- Files modified.
+- Dependencies added.
+- Existing functionality preserved.
+- Tests performed.
+- Remaining limitations.
+- Exact instructions to run the application.
+
+**FINAL DIRECTIVE: Build RIGVERSE — THE VAULT as a complete, polished, cinematic and highly interactive PC-building experience, using the supplied reference image as the primary design benchmark.**

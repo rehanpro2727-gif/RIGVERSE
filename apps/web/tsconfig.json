@@ -1,19 +1,13 @@
 {
   "compilerOptions": {
-<<<<<<< HEAD
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@shared/*": [
-        "../../shared/src/*"
-      ]
+      "@/*": ["./src/*"],
+      "@shared/*": ["../../shared/src/*"],
+      "three/examples/jsm/*": ["./node_modules/@types/three/examples/jsm/*"]
     },
-=======
     "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -25,25 +19,11 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "preserve",
-<<<<<<< HEAD
     "plugins": [
       {
         "name": "next"
       }
-    ],
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
     ]
-=======
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"],
-      "@shared/*": ["../../shared/src/*"]
-    },
-    "plugins": [{ "name": "next" }]
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
   },
   "include": [
     "next-env.d.ts",

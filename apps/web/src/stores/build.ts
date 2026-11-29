@@ -13,6 +13,7 @@ import type {
 import type { ComponentSpecs } from '@/models/product';
 import { ComponentCategory, AccessoryCategory, BuildStage } from '@shared/types';
 import { usePricingStore } from '@/stores/pricing';
+import { apiFetch } from '@/lib/api';
 import { computeTotals } from '@/lib/totals';
 import { getProductSpecs } from '@/lib/catalog';
 import { getCompatibilityScore, getOverallStatus, runCompatibilityCheck } from '@/lib/engine/check';
@@ -25,6 +26,7 @@ interface BuildStoreState {
   accessories: Accessory[];
   totals: BuildTotals;
   compatReport: CompatibilityReport | null;
+  focusedCategory: ComponentCategory | null;
   isHydrating: boolean;
   isDirty: boolean;
   lastSavedAt: number | null;
@@ -44,6 +46,7 @@ interface BuildStoreState {
   ): void;
   toggleComponentLock(category: ComponentCategory): void;
   toggleComponentHidden(category: ComponentCategory): void;
+  setFocusedCategory(category: ComponentCategory | null): void;
   addAccessory(accessory: Accessory): void;
   removeAccessory(index: number): void;
   updateAccessoryPlacement(
@@ -120,6 +123,7 @@ export const useBuildStore = create<BuildStoreState>()(
         accessories: [],
         totals: zeroTotals(),
         compatReport: null,
+        focusedCategory: null,
         isHydrating: false,
         isDirty: false,
         lastSavedAt: null,
@@ -167,6 +171,10 @@ export const useBuildStore = create<BuildStoreState>()(
             isDirty: true,
           }));
           refresh();
+        },
+
+        setFocusedCategory(category: ComponentCategory | null) {
+          set({ focusedCategory: category });
         },
 
         addAccessory(accessory) {
@@ -230,39 +238,73 @@ export const useBuildStore = create<BuildStoreState>()(
 
         hydrateBuild: async (id) => {
           set({ isHydrating: true });
-          await new Promise((resolve) => setTimeout(resolve, 500));
-          set({
-            buildId: id,
-            stage: BuildStage.FORGE,
-            components: {
-              [ComponentCategory.CPU]: demoComponent('cpu-123', ComponentCategory.CPU, 'mb-cpu'),
-              [ComponentCategory.GPU]: demoComponent('gpu-456', ComponentCategory.GPU, 'mb-pcie-x16'),
-              [ComponentCategory.MOTHERBOARD]: demoComponent('mb-789', ComponentCategory.MOTHERBOARD, 'mb-cpu'),
-              [ComponentCategory.RAM]: demoComponent('ram-123', ComponentCategory.RAM, 'mb-ram-slot-0'),
-              [ComponentCategory.STORAGE]: demoComponent('ssd-456', ComponentCategory.STORAGE, 'mb-m2-0'),
-              [ComponentCategory.PSU]: demoComponent('psu-789', ComponentCategory.PSU, 'case-psu-shroud'),
-              [ComponentCategory.CASE]: demoComponent('case-123', ComponentCategory.CASE, 'floor'),
-              [ComponentCategory.COOLING]: demoComponent('cooler-123', ComponentCategory.COOLING, 'cpu'),
-            },
-            accessories: [
-              { productId: 'monitor-456', category: AccessoryCategory.MONITOR, position: [0, 0, 0], rotation: [0, 0, 0], zoneId: 'desk' },
-              { productId: 'keyboard-789', category: AccessoryCategory.KEYBOARD, position: [0, 0, 0], rotation: [0, 0, 0], zoneId: 'desk' },
-            ],
-            sceneState: { ...defaultSceneState(), cameraPosition: [0, 0, 0], cameraTarget: [0, 0, 0], ambientIntensity: 1 },
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            isHydrating: false,
-            isDirty: false,
-            lastSavedAt: null,
-          });
-          refresh();
+          try {
+            const res = await apiFetch<any>(`/api/v1/builds/${id}`);
+            const b = res.data;
+            const components = emptyComponents();
+            for (const c of b.components ?? []) {
+              components[c.category as ComponentCategory] = {
+                productId: c.productId,
+                category: c.category as ComponentCategory,
+                position: c.position ? JSON.parse(c.position) : [0, 0, 0],
+                rotation: c.rotation ? JSON.parse(c.rotation) : [0, 0, 0],
+                mountPointId: c.mountPointId,
+                locked: c.locked ?? false,
+                hidden: c.hidden ?? false,
+              };
+            }
+            const accessories = (b.accessories ?? []).map((a: any) => ({
+              productId: a.productId,
+              category: a.category,
+              position: Array.isArray(a.position) ? a.position : (a.position ? JSON.parse(a.position) : [0, 0, 0]),
+              rotation: Array.isArray(a.rotation) ? a.rotation : (a.rotation ? JSON.parse(a.rotation) : [0, 0, 0]),
+              zoneId: a.zoneId,
+            }));
+            set({
+              buildId: b.id ?? id,
+              stage: b.stage ?? BuildStage.FORGE,
+              components,
+              accessories,
+              sceneState: b.sceneState ?? defaultSceneState(),
+              createdAt: b.createdAt ? new Date(b.createdAt) : new Date(),
+              updatedAt: b.updatedAt ? new Date(b.updatedAt) : new Date(),
+              isHydrating: false,
+              isDirty: false,
+              lastSavedAt: b.updatedAt ? new Date(b.updatedAt).getTime() : null,
+            });
+            refresh();
+          } catch (e) {
+            set({ isHydrating: false });
+            throw e;
+          }
         },
 
         saveBuild: async () => {
-          // In production, this would PATCH to API
-          const shareSlug = 'rig-abc123';
-          set({ isDirty: false, lastSavedAt: Date.now() });
-          return shareSlug;
+          const { buildId, components, accessories, sceneState, stage, totals, compatReport } = get();
+          const componentsArr = Object.values(components).filter((c): c is BuildComponent => c !== null);
+          const body = {
+            title: 'Saved Build',
+            stage,
+            visibility: 'PRIVATE',
+            components: componentsArr,
+            accessories,
+            totals,
+            compatReport: compatReport ?? null,
+            sceneState,
+          };
+          try {
+            let res;
+            if (buildId) {
+              res = await apiFetch<any>(`/api/v1/builds/${buildId}`, { method: 'PUT', body: JSON.stringify(body) });
+            } else {
+              res = await apiFetch<any>('/api/v1/builds', { method: 'POST', body: JSON.stringify(body) });
+            }
+            const apiBuild = res.data;
+            set({ buildId: apiBuild.id, isDirty: false, lastSavedAt: Date.now(), updatedAt: new Date(apiBuild.updatedAt ?? Date.now()) });
+            return apiBuild.id ?? apiBuild.shareSlug ?? '';
+          } catch (e) {
+            throw e;
+          }
         },
       };
     },

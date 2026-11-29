@@ -18,13 +18,9 @@ export function SceneControls() {
   const setDprCap = useSceneStore((s) => s.setDprCap);
   const setTriangleBudget = useSceneStore((s) => s.setTriangleBudget);
   const setPostFx = useSceneStore((s) => s.setPostFx);
+  const postFx = useSceneStore((s) => s.postFx);
 
   const envType = scene?.environment?.type ?? 'gradient';
-<<<<<<< HEAD
-  const dprCap = useSceneStore((s) => s.dprCap) ?? DEFAULT_DPR_CAP;
-  const triangleBudget = useSceneStore((s) => s.triangleBudget) ?? MAX_TRIANGLE_BUDGET;
-=======
->>>>>>> 5a30304695ef9f65487c4ccac024ba3591bd265a
 
   return (
     <div className="glass-panel p-6 space-y-6">

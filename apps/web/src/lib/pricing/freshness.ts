@@ -28,9 +28,9 @@ export function getFreshnessInfo(freshness: PriceFreshness): {
 } {
   switch (freshness) {
     case PriceFreshness.LIVE:
-      return { label: 'LIVE', color: '#00E676', bg: 'rgba(0,230,118,0.12)', isStale: false };
+      return { label: 'LIVE', color: '#A5FF00', bg: 'rgba(165,255,0,0.12)', isStale: false };
     case PriceFreshness.FRESH:
-      return { label: 'FRESH', color: '#00E5FF', bg: 'rgba(0,229,255,0.12)', isStale: false };
+      return { label: 'FRESH', color: '#75E600', bg: 'rgba(117,230,0,0.12)', isStale: false };
     case PriceFreshness.STALE:
       return { label: 'STALE', color: '#FFB800', bg: 'rgba(255,184,0,0.12)', isStale: true };
     case PriceFreshness.UNKNOWN:

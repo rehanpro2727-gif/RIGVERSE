@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { PriceSnapshot, PriceAlert } from '@/models/price';
+import { apiFetch } from '@/lib/api';
 
 interface PricingStoreState {
   snapshots: Record<string, PriceSnapshot>;
@@ -87,11 +88,17 @@ export const usePricingStore = create<PricingStoreState>()(
         if (get().isRefreshing) return;
         set({ isRefreshing: true });
         try {
-          // In production: call API /api/v1/prices/{productId}/refresh
-          // For now: simulated refresh — mark all snapshots fresh
-          const refreshed: Record<string, PriceSnapshot> = {};
-          for (const [key, snap] of Object.entries(get().snapshots)) {
-            refreshed[key] = { ...snap, lastUpdated: new Date() };
+          const productIds = Object.keys(get().snapshots);
+          const refreshed: Record<string, PriceSnapshot> = { ...get().snapshots };
+          for (const productId of productIds) {
+            const res = await apiFetch<any[]>(`/api/v1/prices?productId=${encodeURIComponent(productId)}`);
+            const records = res.data ?? [];
+            if (records.length > 0) {
+              const snap = refreshed[productId];
+              if (snap) {
+                refreshed[productId] = { ...snap, lastUpdated: new Date() };
+              }
+            }
           }
           set({ snapshots: refreshed, lastRefreshAt: Date.now(), isRefreshing: false });
         } catch {
