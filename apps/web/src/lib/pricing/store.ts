@@ -4,7 +4,7 @@
 // For now, provides trigger logic and snapshot refresh flow.
 
 import { usePricingStore } from '@/stores/pricing';
-import { CATALOG, buildDemoSnapshot } from '@/lib/catalog';
+import { getProduct, buildDemoSnapshot, type CatalogProduct } from '@/lib/catalog';
 import type { PriceSnapshot } from '@/models/price';
 
 const RETRY_LIMIT = 3;
@@ -40,7 +40,7 @@ export async function refreshBuildPrices(productIds: string[]): Promise<RefreshR
         // const { records } = normalizeListings(rawListings);
         // const snap = aggregate(records, sellersById);
         const existing = usePricingStore.getState().snapshots[productId];
-        const product = CATALOG.find((p) => p.id === productId);
+        const product = await getProduct(productId);
         if (existing) {
           snapshot = { ...existing, lastUpdated: new Date() };
         } else if (product) {
@@ -74,11 +74,21 @@ export async function refreshBuildPrices(productIds: string[]): Promise<RefreshR
  * Make sure every catalog product has a price snapshot (demo data).
  * Existing snapshots, including persisted ones, are left untouched.
  */
-export function seedDemoSnapshots(): void {
+export async function seedDemoSnapshots(): Promise<void> {
   const { snapshots, setSnapshot } = usePricingStore.getState();
-  for (const product of CATALOG) {
-    if (!snapshots[product.id]) {
-      setSnapshot(buildDemoSnapshot(product));
+  const { getAccessoryProducts, getProductsByCategory } = await import('@/lib/catalog');
+  const { ComponentCategory, AccessoryCategory } = await import('@shared/types');
+
+  // Fetch all categories
+  const componentCategories = Object.values(ComponentCategory);
+  const accessoryCategories = Object.values(AccessoryCategory);
+
+  for (const category of [...componentCategories, ...accessoryCategories]) {
+    const products = await getProductsByCategory(category);
+    for (const product of products) {
+      if (!snapshots[product.id]) {
+        setSnapshot(buildDemoSnapshot(product));
+      }
     }
   }
 }

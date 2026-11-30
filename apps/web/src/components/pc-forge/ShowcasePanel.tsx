@@ -3,12 +3,12 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
 import { BuildStage } from '@shared/types';
 import type { BuildComponent } from '@/models/build';
 import { Accessory } from '@/models/build';
-import { PriceSnapshot } from '@/models/price';
 import { useBuildStore, useBuildTotals, usePricingStore, useUIStore } from '@/hooks/stores';
-import { getProduct } from '@/lib/catalog';
+import { getProduct, type CatalogProduct } from '@/lib/catalog';
 import { formatINR } from '@/lib/totals';
 import { SceneControls } from '@/components/scene-controls';
 
@@ -29,6 +29,24 @@ export function ShowcasePanel() {
   const totals = useBuildTotals();
 
   const selectedComponents = Object.values(components).filter((c): c is BuildComponent => c !== null);
+
+  const [productCache, setProductCache] = useState<Map<string, CatalogProduct>>(new Map());
+
+  useEffect(() => {
+    const productIds = new Set<string>();
+    selectedComponents.forEach(c => productIds.add(c.productId));
+    accessories.forEach(a => productIds.add(a.productId));
+
+    const missing = [...productIds].filter(id => !productCache.has(id));
+    if (missing.length > 0) {
+      Promise.all(missing.map(id => getProduct(id).then(p => p && [id, p] as [string, CatalogProduct] | null)))
+        .then(results => {
+          const newCache = new Map(productCache);
+          results.forEach(r => r && newCache.set(r[0], r[1]));
+          setProductCache(newCache);
+        });
+    }
+  }, [selectedComponents, accessories]);
 
   const handleSave = async () => {
     const slug = await saveBuild();
@@ -107,7 +125,7 @@ export function ShowcasePanel() {
         ) : (
           <div className="space-y-4">
             {selectedComponents.map((comp) => {
-              const product = getProduct(comp.productId);
+              const product = productCache.get(comp.productId);
               const snap = snapshots[comp.productId];
               return (
                 <div key={comp.category} className="p-4 border rounded-lg border-white/10">
@@ -132,7 +150,7 @@ export function ShowcasePanel() {
         ) : (
           <div className="space-y-3">
             {accessories.map((acc) => {
-              const product = getProduct(acc.productId);
+              const product = productCache.get(acc.productId);
               const snap = snapshots[acc.productId];
               return (
                 <div key={acc.productId} className="p-3 border rounded-lg border-white/10 flex items-center justify-between">

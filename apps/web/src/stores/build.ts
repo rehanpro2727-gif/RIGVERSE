@@ -197,22 +197,39 @@ export const useBuildStore = create<BuildStoreState>()(
         },
 
         runCompatibilityCheck() {
-          // The engine works on specs, so resolve each selected product to its specs.
-          const specs: Record<string, ComponentSpecs | null> = {};
-          for (const [category, comp] of Object.entries(get().components)) {
-            specs[category] = comp && !comp.hidden ? getProductSpecs(comp.productId) ?? null : null;
-          }
+          // The engine works on specs, so resolve each selected product to its specs (async).
+          const state = get();
+          const components = state.components;
 
-          const results = runCompatibilityCheck(specs, {});
-          const report: CompatibilityReport = {
-            buildId: get().buildId ?? 'unsaved',
-            checkedAt: new Date(),
-            results,
-            overall: getOverallStatus(results),
-            score: getCompatibilityScore(results),
+          // Create an async function to fetch specs and run compatibility
+          const runCheck = async () => {
+            const specs: Record<string, ComponentSpecs | null> = {};
+            for (const [category, comp] of Object.entries(components)) {
+              specs[category] = comp && !comp.hidden ? await getProductSpecs(comp.productId) ?? null : null;
+            }
+
+            const results = runCompatibilityCheck(specs, {});
+            const report: CompatibilityReport = {
+              buildId: state.buildId ?? 'unsaved',
+              checkedAt: new Date(),
+              results,
+              overall: getOverallStatus(results),
+              score: getCompatibilityScore(results),
+            };
+            set({ compatReport: report });
+            return report;
           };
-          set({ compatReport: report });
-          return report;
+
+          // Fire and forget - update store when done
+          runCheck();
+          // Return current report synchronously (may be stale until async completes)
+          return state.compatReport ?? {
+            buildId: 'unsaved',
+            checkedAt: new Date(),
+            results: [],
+            overall: 'PASS',
+            score: 100,
+          };
         },
 
         recalcTotals() {

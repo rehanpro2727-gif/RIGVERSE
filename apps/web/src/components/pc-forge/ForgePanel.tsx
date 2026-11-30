@@ -3,12 +3,12 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BuildStage, ComponentCategory } from '@shared/types';
 import { CategorySelector } from './CategorySelector';
 import { ProductCard } from './ProductCard';
 import { useBuildStore, useBuildTotals, useSelectedComponentCount, useUIStore } from '@/hooks/stores';
-import { getProductsByCategory } from '@/lib/catalog';
+import { getProductsByCategory, type CatalogProduct } from '@/lib/catalog';
 import { formatINR } from '@/lib/totals';
 
 const STATUS_STYLES = {
@@ -28,9 +28,13 @@ export function ForgePanel() {
   const selectedCount = useSelectedComponentCount();
 
   const [selectedCategory, setSelectedCategory] = useState<ComponentCategory>(ComponentCategory.CPU);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
 
   const selectedComponent = components[selectedCategory];
-  const products = getProductsByCategory(selectedCategory);
+
+  useEffect(() => {
+    getProductsByCategory(selectedCategory).then(setProducts);
+  }, [selectedCategory]);
 
   const handleContinue = () => {
     if (selectedCount === 0) {

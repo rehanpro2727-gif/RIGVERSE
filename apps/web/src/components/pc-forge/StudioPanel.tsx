@@ -3,22 +3,15 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
 import { AccessoryCategory, BuildStage, RoomTheme } from '@shared/types';
 import type { BuildComponent } from '@/models/build';
 import { Accessory } from '@/models/build';
 import { useBuildStore, useBuildTotals, useSceneStore, useUIStore } from '@/hooks/stores';
-import { ACCESSORY_PRODUCTS, getProduct, type CatalogProduct } from '@/lib/catalog';
+import { getProduct, getProductSpecs, getAccessoryProducts, type CatalogProduct } from '@/lib/catalog';
 import { formatINR } from '@/lib/totals';
 import { SceneControls } from '@/components/scene-controls';
-
-// Catalog entry: display-only fields, separate from the Accessory model
-interface AccessoryCatalogEntry {
-  productId: string;
-  name: string;
-  category: AccessoryCategory;
-  price: number;
-  description: string;
-}
+import { ComponentSpecsViewer } from './ComponentSpecsViewer';
 
 export function StudioPanel() {
   const components = useBuildStore((s) => s.components);
@@ -32,52 +25,63 @@ export function StudioPanel() {
   const setRoomTheme = useUIStore((s) => s.setRoomTheme);
   const setStage = useUIStore((s) => s.setStage);
   const showToast = useUIStore((s) => s.showToast);
+  const setDrawerContent = useUIStore((s) => s.setDrawerContent);
+  const toggleDrawer = useUIStore((s) => s.toggleDrawer);
   const setSceneRoomTheme = useSceneStore((s) => s.setRoomTheme);
   const totals = useBuildTotals();
 
   const selectedComponents = Object.values(components).filter((c): c is BuildComponent => c !== null);
 
-  // Accessory catalog for studio stage — display-only entries
-  const ACCESSORIES: AccessoryCatalogEntry[] = [
-    { productId: 'monitor-456', name: 'Monitor 27" QHD', category: AccessoryCategory.MONITOR, price: 18999, description: 'High refresh rate, IPS panel' },
-    { productId: 'keyboard-789', name: 'Mechanical Keyboard', category: AccessoryCategory.KEYBOARD, price: 9999, description: 'RGB backlit, blue switches' },
-    { productId: 'mouse-123', name: 'Gaming Mouse', category: AccessoryCategory.MOUSE, price: 4999, description: 'Ergonomic, 16000 DPI' },
-    { productId: 'speakers-456', name: 'Desktop Speakers', category: AccessoryCategory.SPEAKERS, price: 7999, description: '2.1 channel, subwoofer' },
-    { productId: 'chair-789', name: 'Gaming Chair', category: AccessoryCategory.CHAIR, price: 14999, description: 'Racing style, lumbar support' },
-    { productId: 'desk-123', name: 'Gaming Desk', category: AccessoryCategory.DESK, price: 12999, description: 'L-shaped, cable management' },
-    { productId: 'decor-456', name: 'RGB Poster', category: AccessoryCategory.DECOR, price: 2999, description: 'Neon cityscape artwork' },
-  ];
+  const [accessoryProducts, setAccessoryProducts] = useState<CatalogProduct[]>([]);
+  const [productCache, setProductCache] = useState<Map<string, CatalogProduct>>(new Map());
+
+  useEffect(() => {
+    getAccessoryProducts().then(setAccessoryProducts);
+  }, []);
+
+  useEffect(() => {
+    const productIds = new Set<string>();
+    selectedComponents.forEach(c => productIds.add(c.productId));
+    accessoryProducts.forEach(a => productIds.add(a.id));
+
+    const missing = [...productIds].filter(id => !productCache.has(id));
+    if (missing.length > 0) {
+      Promise.all(missing.map(id => getProduct(id).then(p => p && [id, p] as [string, CatalogProduct] | null)))
+        .then(results => {
+          const newCache = new Map(productCache);
+          results.forEach(r => r && newCache.set(r[0], r[1]));
+          setProductCache(newCache);
+        });
+    }
+  }, [selectedComponents, accessoryProducts]);
 
   const isAccessorySelected = (productId: string) => accessories.some((a) => a.productId === productId);
 
-  // Add the accessory, or remove it if it is already in the build
-  const toggleAccessory = (product: CatalogProduct) => {
-    const index = accessories.findIndex((a) => a.productId === product.id);
-    if (index >= 0) {
-      removeAccessory(index);
-      return;
-    }
-    addAccessory({
-      productId: product.id,
-      category: product.category as AccessoryCategory,
-      position: [0, 0, 0],
-      rotation: [0, 0, 0],
-    });
-  };
-
-  // Handle accessory add/remove — map catalog entry to Accessory model
-  const handleAddAccessory = (accessory: AccessoryCatalogEntry) => {
-    const existing = accessories.find((a) => a.productId === accessory.productId);
+  // Handle accessory add/remove — map catalog product to Accessory model
+  const handleAddAccessory = (product: CatalogProduct) => {
+    const existing = accessories.find((a) => a.productId === product.id);
     if (existing) {
       removeAccessory(accessories.indexOf(existing));
     } else {
       addAccessory({
-        productId: accessory.productId,
-        category: accessory.category,
+        productId: product.id,
+        category: product.category as AccessoryCategory,
         position: [0, 0, 0],
         rotation: [0, 0, 0],
       });
     }
+  };
+
+  const handleExpandAccessory = async (productId: string) => {
+    const specs = await getProductSpecs(productId);
+    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+    toggleDrawer();
+  };
+
+  const handleExpandComponent = async (productId: string) => {
+    const specs = await getProductSpecs(productId);
+    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+    toggleDrawer();
   };
 
   const chooseRoomTheme = (theme: RoomTheme) => {
@@ -93,11 +97,6 @@ export function StudioPanel() {
     setStage(BuildStage.SHOWCASE);
   };
 
-  // Helper: check if accessory is already selected
-  function isAccessorySelected2(productId: string): boolean {
-    return accessories.some((a) => a.productId === productId);
-  }
-
   return (
     <div className="max-w-7xl mx-auto p-6">
       <h1 className="text-3xl font-bold mb-8 text-rigverse-neon-violet">SETUP STUDIO</h1>
@@ -108,33 +107,42 @@ export function StudioPanel() {
           <p className="text-rigverse-muted text-sm">No components yet. Go back to the Forge to pick some.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {selectedComponents.map((comp) => (
-              <div
-                key={comp.category}
-                className="p-4 border rounded-lg border-white/10 flex items-center justify-between gap-4"
-              >
-                <div>
-                  <p className="text-xs text-rigverse-muted">{comp.category}</p>
-                  <p className={`font-medium ${comp.hidden ? 'opacity-40 line-through' : ''}`}>
-                    {getProduct(comp.productId)?.name ?? comp.productId}
-                  </p>
+            {selectedComponents.map((comp) => {
+              const product = productCache.get(comp.productId);
+              return (
+                <div
+                  key={comp.category}
+                  className="p-4 border rounded-lg border-white/10 flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <p className="text-xs text-rigverse-muted">{comp.category}</p>
+                    <p className={`font-medium ${comp.hidden ? 'opacity-40 line-through' : ''}`}>
+                      {product?.name ?? comp.productId}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => toggleComponentLock(comp.category)}
+                      className="px-3 py-1 text-xs rounded border border-white/10 hover:bg-white/10"
+                    >
+                      {comp.locked ? 'Unlock' : 'Lock'}
+                    </button>
+                    <button
+                      onClick={() => toggleComponentHidden(comp.category)}
+                      className="px-3 py-1 text-xs rounded border border-white/10 hover:bg-white/10"
+                    >
+                      {comp.hidden ? 'Show' : 'Hide'}
+                    </button>
+                    <button
+                      onClick={() => handleExpandComponent(comp.productId)}
+                      className="px-3 py-1 text-xs rounded border border-rigverse-neon-cyan/50 text-rigverse-neon-cyan hover:bg-rigverse-neon-cyan/10 transition-all"
+                    >
+                      EXPAND
+                    </button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => toggleComponentLock(comp.category)}
-                    className="px-3 py-1 text-xs rounded border border-white/10 hover:bg-white/10"
-                  >
-                    {comp.locked ? 'Unlock' : 'Lock'}
-                  </button>
-                  <button
-                    onClick={() => toggleComponentHidden(comp.category)}
-                    className="px-3 py-1 text-xs rounded border border-white/10 hover:bg-white/10"
-                  >
-                    {comp.hidden ? 'Show' : 'Hide'}
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -142,9 +150,9 @@ export function StudioPanel() {
       <div className="mb-8 glass-panel p-6">
         <h2 className="text-xl font-semibold mb-4">Accessory Catalog</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {ACCESSORIES.map((acc) => (
+          {accessoryProducts.map((acc) => (
             <div
-              key={acc.productId}
+              key={acc.id}
               className="p-4 border rounded-lg border-white/10 hover:border-rigverse-neon-violet/30 transition-colors"
             >
               <div className="text-center mb-2">
@@ -152,14 +160,20 @@ export function StudioPanel() {
                 <h4 className="text-sm font-medium">{acc.name}</h4>
               </div>
               <p className="text-xs text-rigverse-muted mb-1">{acc.description}</p>
-              <p className="text-lg font-bold text-rigverse-neon-cyan">₹{acc.price.toLocaleString('en-IN')}</p>
+              <p className="text-lg font-bold text-rigverse-neon-cyan">{formatINR(acc.price)}</p>
               <button
                 onClick={() => handleAddAccessory(acc)}
                 className="mt-2 px-3 py-1 text-xs font-semibold transition-all duration-150
-                  ${totals.accessoryPrice > 0 && !isAccessorySelected(acc.productId) ? 'bg-rigverse-neon-violet/20' : 'bg-white/20'}
+                  ${totals.accessoryPrice > 0 && !isAccessorySelected(acc.id) ? 'bg-rigverse-neon-violet/20' : 'bg-white/20'}
                   text-rigverse-neon-violet rounded"
               >
-                {isAccessorySelected(acc.productId) ? 'Added' : 'Add'}
+                {isAccessorySelected(acc.id) ? 'Added' : 'Add'}
+              </button>
+              <button
+                onClick={() => handleExpandAccessory(acc.id)}
+                className="mt-1 px-3 py-1 text-xs font-semibold transition-all duration-150 bg-rigverse-neon-cyan/10 text-rigverse-neon-cyan border border-rigverse-neon-cyan/50 hover:bg-rigverse-neon-cyan/20 rounded"
+              >
+                EXPAND
               </button>
             </div>
           ))}

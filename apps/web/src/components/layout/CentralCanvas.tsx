@@ -17,11 +17,13 @@ import {
   Noise,
   Vignette,
 } from '@react-three/postprocessing';
-import { useSceneStore, useBuildStore } from '@/hooks/stores';
+import { useSceneStore, useBuildStore, useUIStore } from '@/hooks/stores';
 import { ComponentCategory } from '@shared/types';
 import { DEFAULT_DPR_CAP, MAX_TRIANGLE_BUDGET } from '@shared/types/constants';
 import { BuildComponent, Accessory } from '@/models/build';
 import { SCENES } from '@/stores/scene';
+import { getProductSpecs } from '@/lib/catalog';
+import { ComponentSpecsViewer } from '@/components/pc-forge/ComponentSpecsViewer';
 import { useEffect, useRef } from 'react';
 
 // Fiber's three-types.d.ts declares `declare module 'react'` to extend
@@ -60,12 +62,14 @@ function ComponentMesh({
   boxSegs,
   focused,
   onClick,
+  onExpand,
 }: {
   comp: BuildComponent;
   category: ComponentCategory;
   boxSegs: number;
   focused: boolean;
   onClick: (category: ComponentCategory) => void;
+  onExpand?: (productId: string) => void;
 }) {
   const color = new THREE.Color(CATEGORY_COLORS[category]);
   const emissiveIntensity = focused ? 0.9 : 0.4;
@@ -91,7 +95,10 @@ function ComponentMesh({
       rotation={comp.rotation ?? [0, 0, 0]}
       castShadow
       receiveShadow
-      onPointerDown={() => onClick(category)}
+      onPointerDown={() => {
+        onClick(category);
+        onExpand?.(comp.productId);
+      }}
       onPointerOver={(e) => {
         e.stopPropagation();
         (e.currentTarget as any).userData.hovered = true;
@@ -134,9 +141,15 @@ function HotspotRing({ category, position }: { category: ComponentCategory; posi
   );
 }
 
-function AccessoryMesh({ acc, sphereSegs }: { acc: Accessory; sphereSegs: number }) {
+function AccessoryMesh({ acc, sphereSegs, onExpand }: { acc: Accessory; sphereSegs: number; onExpand?: (productId: string) => void }) {
   return (
-    <mesh position={acc.position} rotation={acc.rotation} castShadow receiveShadow>
+    <mesh
+      position={acc.position}
+      rotation={acc.rotation}
+      castShadow
+      receiveShadow
+      onPointerDown={() => onExpand?.(acc.productId)}
+    >
       <sphereGeometry args={[0.3, sphereSegs, sphereSegs]} />
       <meshStandardMaterial color="#A5FF00" emissive="#A5FF00" emissiveIntensity={0.3} />
     </mesh>
@@ -155,6 +168,20 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
   const setFocusedCategory = useBuildStore((s) => s.setFocusedCategory);
   const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
   const updateSceneState = useSceneStore((s) => s.updateSceneState);
+  const setDrawerContent = useUIStore((s) => s.setDrawerContent);
+  const toggleDrawer = useUIStore((s) => s.toggleDrawer);
+
+  const handleExpandComponent = async (productId: string) => {
+    const specs = await getProductSpecs(productId);
+    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+    toggleDrawer();
+  };
+
+  const handleExpandAccessory = async (productId: string) => {
+    const specs = await getProductSpecs(productId);
+    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+    toggleDrawer();
+  };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -299,6 +326,7 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
                 boxSegs={boxSegs}
                 focused={focusedCategory === cat}
                 onClick={setFocusedCategory}
+                onExpand={handleExpandComponent}
               />
               <HotspotRing category={cat} position={comp.position ?? [0, 0, 0]} />
             </group>
@@ -306,7 +334,7 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
         })}
 
         {accessories.map((acc) => (
-          <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} />
+          <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} onExpand={handleExpandAccessory} />
         ))}
       </Canvas>
 

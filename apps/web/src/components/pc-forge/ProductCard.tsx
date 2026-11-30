@@ -3,9 +3,13 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
 import type { ComponentCategory } from '@shared/types';
-import { useBuildStore, usePricingStore } from '@/hooks/stores';
+import type { ComponentSpecs } from '@/models/product';
+import { useBuildStore, usePricingStore, useUIStore } from '@/hooks/stores';
 import { formatINR } from '@/lib/totals';
+import { getProductSpecs } from '@/lib/catalog';
+import { ComponentSpecsViewer } from './ComponentSpecsViewer';
 
 interface ProductCardProps {
   productId: string;
@@ -19,6 +23,19 @@ export function ProductCard({ productId, category, name, description, imageUrl }
   const selectComponent = useBuildStore((s) => s.selectComponent);
   const isSelected = useBuildStore((s) => s.components[category]?.productId === productId);
   const snapshot = usePricingStore((s) => s.snapshots[productId]);
+  const setDrawerContent = useUIStore((s) => s.setDrawerContent);
+  const toggleDrawer = useUIStore((s) => s.toggleDrawer);
+
+  const [specs, setSpecs] = useState<ComponentSpecs | undefined>();
+
+  useEffect(() => {
+    getProductSpecs(productId).then(setSpecs);
+  }, [productId]);
+
+  const handleExpand = () => {
+    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+    toggleDrawer();
+  };
 
   return (
     <div className="glass-panel p-6 category-card hover:border-rigverse-neon-cyan/50 transition-all duration-300">
@@ -33,22 +50,30 @@ export function ProductCard({ productId, category, name, description, imageUrl }
         {snapshot && <span className="text-xs text-rigverse-muted">{snapshot.bestSellerName}</span>}
       </div>
 
-      <button
-        onClick={() =>
-          selectComponent(category, {
-            productId,
-            category,
-            locked: false,
-            hidden: false,
-          })
-        }
-        className={`
-          w-full py-2 rounded-lg font-semibold transition-all duration-200
-          ${isSelected ? 'bg-rigverse-neon-cyan/20 text-rigverse-neon-cyan border border-rigverse-neon-cyan' : 'bg-white/5 text-white border border-white/10 hover:bg-white/10'}
-        `}
-      >
-        {isSelected ? '✓ SELECTED' : 'SELECT'}
-      </button>
+      <div className="space-y-2">
+        <button
+          onClick={() =>
+            selectComponent(category, {
+              productId,
+              category,
+              locked: false,
+              hidden: false,
+            })
+          }
+          className={`
+            w-full py-2 rounded-lg font-semibold transition-all duration-200
+            ${isSelected ? 'bg-rigverse-neon-cyan/20 text-rigverse-neon-cyan border border-rigverse-neon-cyan' : 'bg-white/5 text-white border border-white/10 hover:bg-white/10'}
+          `}
+        >
+          {isSelected ? '✓ SELECTED' : 'SELECT'}
+        </button>
+        <button
+          onClick={handleExpand}
+          className="w-full py-2 rounded-lg font-semibold text-rigverse-neon-cyan border border-rigverse-neon-cyan/50 hover:bg-rigverse-neon-cyan/10 transition-all duration-200"
+        >
+          EXPAND
+        </button>
+      </div>
     </div>
   );
 }

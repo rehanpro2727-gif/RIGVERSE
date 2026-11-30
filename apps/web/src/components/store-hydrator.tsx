@@ -19,9 +19,9 @@ export function StoreHydrator() {
       useSceneStore.persist.rehydrate(),
       useUIStore.persist.rehydrate(),
       useSessionStore.persist.rehydrate(),
-    ]).finally(() => {
+    ]).finally(async () => {
       if (cancelled) return;
-      seedDemoSnapshots();
+      await seedDemoSnapshots();
       useSessionStore.getState().setGuestSession();
       useBuildStore.getState().recalcTotals();
       useBuildStore.getState().runCompatibilityCheck();

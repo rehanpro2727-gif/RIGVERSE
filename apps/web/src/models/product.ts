@@ -3,11 +3,11 @@
 
 import type {
   ComponentCategory,
-  AccessoryCategory,
   FormFactor,
   RAMGen,
   Socket,
 } from '@shared/types';
+import { AccessoryCategory } from '@shared/types';
 
 export interface Product {
   id: string;
@@ -238,7 +238,7 @@ export interface AccessorySpecs {
   [key: string]: unknown;
 }
 
-export interface MonitorSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface MonitorSpecs extends AccessorySpecs {
   type: AccessoryCategory.MONITOR;
   size: number;
   resolution: '1080p' | '1440p' | '4K' | '3440x1440' | '5120x1440';
@@ -255,7 +255,7 @@ export interface MonitorSpecs extends Omit<AccessorySpecs, 'type'> {
   brightness: number;
 }
 
-export interface KeyboardSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface KeyboardSpecs extends AccessorySpecs {
   type: AccessoryCategory.KEYBOARD;
   switchType: 'mechanical' | 'membrane' | 'optical' | 'hall-effect';
   switchName?: string;
@@ -269,7 +269,7 @@ export interface KeyboardSpecs extends Omit<AccessorySpecs, 'type'> {
   keycapProfile: 'OEM' | 'Cherry' | 'SA' | 'DSA' | 'XDA';
 }
 
-export interface MouseSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface MouseSpecs extends AccessorySpecs {
   type: AccessoryCategory.MOUSE;
   sensor: string;
   dpi: number;
@@ -285,7 +285,7 @@ export interface MouseSpecs extends Omit<AccessorySpecs, 'type'> {
   ftypes: ('PTFE' | 'virgin' | 'ceramic')[];
 }
 
-export interface SpeakerSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface SpeakerSpecs extends AccessorySpecs {
   type: AccessoryCategory.SPEAKERS;
   configuration: '2.0' | '2.1' | '5.1' | '7.1';
   outputPower: number;
@@ -296,7 +296,7 @@ export interface SpeakerSpecs extends Omit<AccessorySpecs, 'type'> {
   rgbLighting: boolean;
 }
 
-export interface ChairSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface ChairSpecs extends AccessorySpecs {
   type: AccessoryCategory.CHAIR;
   chairType: 'gaming' | 'ergonomic' | 'office' | 'mesh';
   gasLift: boolean;
@@ -310,7 +310,7 @@ export interface ChairSpecs extends Omit<AccessorySpecs, 'type'> {
   warrantyYears: number;
 }
 
-export interface DeskSpecs extends Omit<AccessorySpecs, 'type'> {
+export interface DeskSpecs extends AccessorySpecs {
   type: AccessoryCategory.DESK;
   material: 'wood' | 'glass' | 'metal' | 'carbon-fiber' | 'bamboo';
   dimensions: { width: number; depth: number; height: number };
@@ -354,4 +354,23 @@ export function isCoolingSpecs(s: ComponentSpecs): s is CoolingSpecs {
 }
 export function isAccessorySpecs(s: ComponentSpecs): s is AccessorySpecs {
   return s.kind === 'ACCESSORY';
+}
+
+export function isMonitorSpecs(s: AccessorySpecs): s is MonitorSpecs {
+  return s.type === AccessoryCategory.MONITOR;
+}
+export function isKeyboardSpecs(s: AccessorySpecs): s is KeyboardSpecs {
+  return s.type === AccessoryCategory.KEYBOARD;
+}
+export function isMouseSpecs(s: AccessorySpecs): s is MouseSpecs {
+  return s.type === AccessoryCategory.MOUSE;
+}
+export function isSpeakerSpecs(s: AccessorySpecs): s is SpeakerSpecs {
+  return s.type === AccessoryCategory.SPEAKERS;
+}
+export function isChairSpecs(s: AccessorySpecs): s is ChairSpecs {
+  return s.type === AccessoryCategory.CHAIR;
+}
+export function isDeskSpecs(s: AccessorySpecs): s is DeskSpecs {
+  return s.type === AccessoryCategory.DESK;
 }
