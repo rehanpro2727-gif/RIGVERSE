@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { ComponentCategory } from '@shared/types';
-import { useBuildStore } from '@/hooks/stores';
+import { useBuildStore, useUIStore } from '@/hooks/stores';
 import { motion } from 'framer-motion';
 
 const CATEGORIES: { category: ComponentCategory; label: string; icon: string }[] = [
@@ -31,6 +31,29 @@ export function LeftRail({ className }: { className?: string }) {
   }, [components, selectedCategory]);
 
   const component = selectedCategory ? components[selectedCategory] : null;
+  const { runCompatibilityCheck, saveBuild } = useBuildStore();
+  const showToast = useUIStore((s) => s.showToast);
+
+  const handleRunCompatibility = () => {
+    const report = runCompatibilityCheck();
+    if (report.results.length === 0) {
+      showToast('Compatibility check passed — no issues found.', 'success');
+    } else {
+      showToast(
+        `Compatibility check complete: ${report.results.length} issue(s) found (${report.overall}).`,
+        report.overall === 'FAIL' ? 'error' : 'warning',
+      );
+    }
+  };
+
+  const handleSaveBuild = async () => {
+    try {
+      const id = await saveBuild();
+      showToast(`Build saved (id: ${id.slice(-6)}).`, 'success');
+    } catch {
+      showToast('Failed to save build.', 'error');
+    }
+  };
 
   return (
     <aside className={['flex flex-col h-full', className].filter(Boolean).join(' ')}>
@@ -112,10 +135,16 @@ export function LeftRail({ className }: { className?: string }) {
 
       {/* Stage actions */}
       <div className="border-t border-rigverse-border p-3 space-y-2">
-        <button className="w-full py-2.5 rounded-xl border border-rigverse-neon-cyan/50 bg-rigverse-neon-cyan/10 text-rigverse-neon-cyan text-xs font-bold tracking-wider hover:bg-rigverse-neon-cyan/20 transition-all">
+        <button
+          onClick={handleRunCompatibility}
+          className="w-full py-2.5 rounded-xl border border-rigverse-neon-cyan/50 bg-rigverse-neon-cyan/10 text-rigverse-neon-cyan text-xs font-bold tracking-wider hover:bg-rigverse-neon-cyan/20 transition-all"
+        >
           Run Compatibility
         </button>
-        <button className="w-full py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-rigverse-muted text-xs font-bold tracking-wider hover:text-white hover:bg-white/10 transition-all">
+        <button
+          onClick={handleSaveBuild}
+          className="w-full py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-rigverse-muted text-xs font-bold tracking-wider hover:text-white hover:bg-white/10 transition-all"
+        >
           Save Build
         </button>
       </div>

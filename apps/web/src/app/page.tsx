@@ -5,7 +5,7 @@
 
 import { useEffect } from 'react';
 import { BuildStage } from '@shared/types/enums';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useBuildStore, usePricingStore, useUIStore, useBuildTotals, useSelectedComponentCount } from '@/hooks/stores';
 import { ForgePanel } from '@/components/pc-forge/ForgePanel';
 import { StudioPanel } from '@/components/pc-forge/StudioPanel';
@@ -45,6 +45,13 @@ const FEATURES = [
   },
 ];
 
+// Phase 5: stage transition variants (fade + slide) for AnimatePresence between FORGE/STUDIO/SHOWCASE.
+const stageVariants = {
+  hidden: { opacity: 0, x: 24 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  exit: { opacity: 0, x: -24, transition: { duration: 0.2, ease: 'easeIn' } },
+};
+
 export default function HomePage() {
   const components = useBuildStore((s) => s.components);
   const accessories = useBuildStore((s) => s.accessories);
@@ -54,7 +61,7 @@ export default function HomePage() {
   const autoRefreshEnabled = usePricingStore((s) => s.autoRefreshEnabled);
   const refreshIntervalMs = usePricingStore((s) => s.refreshIntervalMs);
   const stage = useUIStore((s) => s.stage);
-  const setStage = useUIStore((s) => s.setStage);
+  const setStage = useBuildStore((s) => s.setStage);
 
   // Keep totals in sync when the selection or any price changes
   useEffect(() => {
@@ -243,16 +250,50 @@ export default function HomePage() {
           ))}
         </div>
 
-        {stage === BuildStage.FORGE && (
-          <>
-            <ForgePanel />
-            <div className="max-w-7xl mx-auto px-6">
-              <SceneControls />
-            </div>
-          </>
-        )}
-        {stage === BuildStage.STUDIO && <StudioPanel />}
-        {stage === BuildStage.SHOWCASE && <ShowcasePanel />}
+        {/* Phase 5: stage transitions via framer-motion AnimatePresence */}
+        <AnimatePresence mode="wait">
+          {stage === BuildStage.FORGE && (
+            <motion.div
+              key={BuildStage.FORGE}
+              variants={stageVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="space-y-6"
+            >
+              <div className="w-full">
+                <ForgePanel />
+              </div>
+              <div className="max-w-7xl mx-auto px-6">
+                <SceneControls />
+              </div>
+            </motion.div>
+          )}
+          {stage === BuildStage.STUDIO && (
+            <motion.div
+              key={BuildStage.STUDIO}
+              variants={stageVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="space-y-6"
+            >
+              <StudioPanel />
+            </motion.div>
+          )}
+          {stage === BuildStage.SHOWCASE && (
+            <motion.div
+              key={BuildStage.SHOWCASE}
+              variants={stageVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="space-y-6"
+            >
+              <ShowcasePanel />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </main>
   );

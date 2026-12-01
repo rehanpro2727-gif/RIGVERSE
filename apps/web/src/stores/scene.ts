@@ -30,6 +30,8 @@ interface SceneStoreState {
   triangleBudget: number;
   isInitialized: boolean;
   activeCameraPreset: CameraPreset | null;
+  /** 'assembled' renders components at their mount positions; 'exploded' spreads them outward from origin. */
+  viewMode: 'assembled' | 'exploded';
 
   // Actions
   setCurrentScene(sceneId: 'forge' | 'studio' | 'showcase'): void;
@@ -43,6 +45,7 @@ interface SceneStoreState {
   setEnvironment(type: 'hdr' | 'gradient' | 'solid'): void;
   setDprCap(dpr: number): void;
   setTriangleBudget(budget: number): void;
+  setViewMode(mode: 'assembled' | 'exploded'): void;
 }
 
 const forgeScene: SceneDescriptor = {
@@ -132,6 +135,7 @@ export const useSceneStore = create<SceneStoreState>()(
       triangleBudget: MAX_TRIANGLE_BUDGET,
       isInitialized: false,
       activeCameraPreset: null,
+      viewMode: 'assembled',
 
       setCurrentScene(sceneId) {
         const scene = SCENES[sceneId];
@@ -192,6 +196,10 @@ export const useSceneStore = create<SceneStoreState>()(
 
       setTriangleBudget(budget) {
         set({ triangleBudget: clamp(Math.round(budget), MIN_TRIANGLE_BUDGET, MAX_TRIANGLE_BUDGET) });
+      },
+
+      setViewMode(mode: 'assembled' | 'exploded') {
+        set({ viewMode: mode });
       },
     }),
     {

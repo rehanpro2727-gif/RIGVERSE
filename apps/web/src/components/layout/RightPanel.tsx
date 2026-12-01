@@ -6,13 +6,48 @@
 
 import { useEffect, useState } from 'react';
 import { BuildStage } from '@shared/types/enums';
-import { useBuildStore, useBuildTotals } from '@/hooks/stores';
+import type { BuildComponent } from '@/models/build';
+import { useBuildStore, useBuildTotals, usePricingStore } from '@/hooks/stores';
+import { getProduct } from '@/lib/catalog';
+import { formatINR } from '@/lib/totals';
 import { motion } from 'framer-motion';
 
 export function RightPanel({ className, stage }: { className?: string; stage?: BuildStage }) {
   const { compatReport } = useBuildStore();
   const totals = useBuildTotals();
+  const { snapshots } = usePricingStore();
   const [activeTab, setActiveTab] = useState<'summary' | 'compatibility' | 'properties'>('summary');
+
+  const [productCache, setProductCache] = useState<Map<string, any>>(new Map());
+
+  useEffect(() => {
+    const components = useBuildStore.getState().components;
+    const selected = Object.values(components).filter(
+      (c): c is BuildComponent => c !== null && !c.hidden,
+    );
+    const productIds = new Set(selected.map((c) => c.productId));
+    const missing = [...productIds].filter((id) => !productCache.has(id));
+    if (missing.length > 0) {
+      Promise.all(missing.map((id) => getProduct(id).then((p) => [id, p] as [string, any] | null)))
+        .then((results) => {
+          const newCache = new Map(productCache);
+          results.forEach((r) => r && newCache.set(r[0], r[1]));
+          setProductCache(newCache);
+        });
+    }
+  }, [productCache]);
+
+  const componentPrice = (comp: BuildComponent) => {
+    const snap = snapshots[comp.productId];
+    return snap?.bestPrice ?? 0;
+  };
+
+  const selectedComponentList = (): BuildComponent[] => {
+    const components = useBuildStore.getState().components;
+    return Object.values(components).filter(
+      (c): c is BuildComponent => c !== null && !c.hidden,
+    );
+  };
 
   const TABS: { id: 'summary' | 'compatibility' | 'properties'; label: string }[] = [
     { id: 'summary', label: 'Build Summary' },
@@ -74,10 +109,38 @@ export function RightPanel({ className, stage }: { className?: string; stage?: B
 
             <div className="glass-panel p-4">
               <h3 className="text-xs font-bold text-rigverse-muted uppercase tracking-wider mb-3">Selected Components</h3>
-              <div className="text-[11px] text-rigverse-muted">
-                No detailed component data available yet.
-                <br />
-                Select components in Forge to see the breakdown here.
+              <div className="space-y-2">
+                {selectedComponentList().length === 0 ? (
+                  <div className="text-[11px] text-rigverse-muted text-center py-4">
+                    No components selected yet.
+                  </div>
+                ) : (
+                  selectedComponentList().map((comp) => {
+                    const product = productCache.get(comp.productId);
+                    const snap = snapshots[comp.productId];
+                    return (
+                      <div
+                        key={comp.category}
+                        className="p-2 rounded-lg border border-white/[0.06] bg-white/[0.02]"
+                      >
+                        <div className="flex justify-between items-start mb-1">
+                          <span className="text-[11px] font-semibold text-white truncate max-w-[150px]">
+                            {product?.name ?? comp.productId}
+                          </span>
+                          <span className="text-[10px] font-mono text-rigverse-neon-cyan">
+                            {snap ? formatINR(snap.bestPrice) : '—'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[9px] text-rigverse-muted uppercase tracking-wider">
+                            {comp.category}
+                          </span>
+                          {product && <span className="text-[9px] text-rigverse-muted">· {product.category}</span>}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>

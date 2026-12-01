@@ -61,6 +61,7 @@ function ComponentMesh({
   category,
   boxSegs,
   focused,
+  explosionRef,
   onClick,
   onExpand,
 }: {
@@ -68,12 +69,20 @@ function ComponentMesh({
   category: ComponentCategory;
   boxSegs: number;
   focused: boolean;
+  /** Ref holding explosion progress (0 = assembled, 1 = fully exploded) */
+  explosionRef: { current: number };
   onClick: (category: ComponentCategory) => void;
   onExpand?: (productId: string) => void;
 }) {
   const color = new THREE.Color(CATEGORY_COLORS[category]);
   const emissiveIntensity = focused ? 0.9 : 0.4;
   const meshRef = useRef<THREE.Mesh>(null);
+
+  // Exploded offset: spread outward from origin along the mount direction.
+  const [mx, my, mz] = comp.position ?? [0, 0, 0];
+  const len = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
+  const EXPLODE_DIST = 1.6;
+  const targetOffset = [(mx / len) * EXPLODE_DIST, (my / len) * EXPLODE_DIST, (mz / len) * EXPLODE_DIST];
 
   useFrame(() => {
     if (meshRef.current) {
@@ -84,6 +93,13 @@ function ComponentMesh({
         mat.emissiveIntensity,
         focused ? 0.85 + 0.1 * Math.sin(t * 1.5) : emissiveIntensity,
         0.05,
+      );
+      // Smoothly translate to exploded/assembled position imperatively (no React re-render).
+      const progress = explosionRef.current;
+      meshRef.current.position.set(
+        THREE.MathUtils.lerp(meshRef.current.position.x, mx + targetOffset[0] * progress, 0.12),
+        THREE.MathUtils.lerp(meshRef.current.position.y, my + targetOffset[1] * progress, 0.12),
+        THREE.MathUtils.lerp(meshRef.current.position.z, mz + targetOffset[2] * progress, 0.12),
       );
     }
   });
@@ -114,10 +130,11 @@ function ComponentMesh({
   );
 }
 
-function HotspotRing({ category, position }: { category: ComponentCategory; position: [number, number, number] }) {
+function HotspotRing({ category, position, explosionRef }: { category: ComponentCategory; position: [number, number, number]; explosionRef: { current: number } }) {
   const color = CATEGORY_COLORS[category];
   const { camera } = useThree();
   const ringRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
 
   // Keep the ring facing the camera (billboard) every frame.
   useFrame(() => {
@@ -127,8 +144,24 @@ function HotspotRing({ category, position }: { category: ComponentCategory; posi
     }
   });
 
+  const [px, py, pz] = position;
+  const len = Math.sqrt(px * px + py * py + pz * pz) || 1;
+  const EXPLODE_DIST = 1.6;
+  const targetOffset = [(px / len) * EXPLODE_DIST, (py / len) * EXPLODE_DIST, (pz / len) * EXPLODE_DIST];
+
+  useFrame(() => {
+    if (groupRef.current) {
+      const progress = explosionRef.current;
+      groupRef.current.position.set(
+        THREE.MathUtils.lerp(groupRef.current.position.x, px + targetOffset[0] * progress, 0.12),
+        THREE.MathUtils.lerp(groupRef.current.position.y, py + 0.62 + targetOffset[1] * progress, 0.12),
+        THREE.MathUtils.lerp(groupRef.current.position.z, pz + targetOffset[2] * progress, 0.12),
+      );
+    }
+  });
+
   return (
-    <group position={[position[0], position[1] + 0.62, position[2]]}>
+    <group ref={groupRef} position={[px, py + 0.62, pz]}>
       <mesh
         ref={ringRef}
         rotation={[Math.PI / 2, 0, 0]}
@@ -141,9 +174,27 @@ function HotspotRing({ category, position }: { category: ComponentCategory; posi
   );
 }
 
-function AccessoryMesh({ acc, sphereSegs, onExpand }: { acc: Accessory; sphereSegs: number; onExpand?: (productId: string) => void }) {
+function AccessoryMesh({ acc, sphereSegs, explosionRef, onExpand }: { acc: Accessory; sphereSegs: number; explosionRef: { current: number }; onExpand?: (productId: string) => void }) {
+  const [ax, ay, az] = acc.position;
+  const len = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+  const EXPLODE_DIST = 1.6;
+  const targetOffset = [(ax / len) * EXPLODE_DIST, (ay / len) * EXPLODE_DIST, (az / len) * EXPLODE_DIST];
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame(() => {
+    if (meshRef.current) {
+      const progress = explosionRef.current;
+      meshRef.current.position.set(
+        THREE.MathUtils.lerp(meshRef.current.position.x, ax + targetOffset[0] * progress, 0.12),
+        THREE.MathUtils.lerp(meshRef.current.position.y, ay + targetOffset[1] * progress, 0.12),
+        THREE.MathUtils.lerp(meshRef.current.position.z, az + targetOffset[2] * progress, 0.12),
+      );
+    }
+  });
+
   return (
     <mesh
+      ref={meshRef}
       position={acc.position}
       rotation={acc.rotation}
       castShadow
@@ -168,6 +219,8 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
   const setFocusedCategory = useBuildStore((s) => s.setFocusedCategory);
   const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
   const updateSceneState = useSceneStore((s) => s.updateSceneState);
+  const viewMode = useSceneStore((s) => s.viewMode);
+  const setViewMode = useSceneStore((s) => s.setViewMode);
   const setDrawerContent = useUIStore((s) => s.setDrawerContent);
   const toggleDrawer = useUIStore((s) => s.toggleDrawer);
 
@@ -185,6 +238,16 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  // Explosion progress: 0 = assembled at mount positions, 1 = fully exploded outward.
+  // Kept in a ref + state so useFrame mutates it imperatively without re-rendering
+  // React every frame; ComponentMesh reads it directly via its own internal lerp.
+  const explosionRef = useRef(0);
+
+  // Smoothly animate explosion progress toward target based on viewMode.
+  useFrame(() => {
+    const target = viewMode === 'exploded' ? 1 : 0;
+    explosionRef.current = THREE.MathUtils.lerp(explosionRef.current, target, 0.08);
+  });
 
   const budgetFactor = Math.min(16, Math.max(1, Math.round((triangleBudget ?? MAX_TRIANGLE_BUDGET) / 50000)));
   const boxSegs = Math.min(8, Math.ceil(budgetFactor / 2));
@@ -325,16 +388,17 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
                 category={cat}
                 boxSegs={boxSegs}
                 focused={focusedCategory === cat}
+                explosionRef={explosionRef}
                 onClick={setFocusedCategory}
                 onExpand={handleExpandComponent}
               />
-              <HotspotRing category={cat} position={comp.position ?? [0, 0, 0]} />
+              <HotspotRing category={cat} position={comp.position ?? [0, 0, 0]} explosionRef={explosionRef} />
             </group>
           );
         })}
 
         {accessories.map((acc) => (
-          <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} onExpand={handleExpandAccessory} />
+          <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} explosionRef={explosionRef} onExpand={handleExpandAccessory} />
         ))}
       </Canvas>
 
@@ -358,6 +422,13 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
             {name}
           </button>
         ))}
+        {/* Assembled / Exploded toggle */}
+        <button
+          onClick={() => setViewMode(viewMode === 'assembled' ? 'exploded' : 'assembled')}
+          className={`w-10 h-10 rounded-lg border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-rigverse-muted hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center ${viewMode === 'exploded' ? 'bg-rigverse-neon-cyan/20 border-rigverse-neon-cyan/50 text-rigverse-neon-cyan' : ''}`}
+        >
+          {viewMode === 'assembled' ? 'Explode' : 'Assemble'}
+        </button>
       </div>
 
       {/* Focus chip */}

@@ -22,7 +22,7 @@ export function ForgePanel() {
   const components = useBuildStore((s) => s.components);
   const removeComponent = useBuildStore((s) => s.removeComponent);
   const compatReport = useBuildStore((s) => s.compatReport);
-  const setStage = useUIStore((s) => s.setStage);
+  const setStage = useBuildStore((s) => s.setStage);
   const showToast = useUIStore((s) => s.showToast);
   const totals = useBuildTotals();
   const selectedCount = useSelectedComponentCount();

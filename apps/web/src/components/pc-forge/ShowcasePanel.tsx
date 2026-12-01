@@ -24,7 +24,6 @@ export function ShowcasePanel() {
   const compatReport = useBuildStore((s) => s.compatReport);
   const resetBuild = useBuildStore((s) => s.resetBuild);
   const saveBuild = useBuildStore((s) => s.saveBuild);
-  const setStageUI = useUIStore((s) => s.setStage);
   const showToast = useUIStore((s) => s.showToast);
   const totals = useBuildTotals();
 
@@ -55,7 +54,7 @@ export function ShowcasePanel() {
 
   const handleNewBuild = () => {
     resetBuild();
-    setStageUI(BuildStage.FORGE);
+    setStage(BuildStage.FORGE);
   };
 
   // Calculate display price from snapshots
@@ -165,7 +164,7 @@ export function ShowcasePanel() {
 
       <div className="mb-8 flex flex-col md:flex-row gap-4">
         <button
-          onClick={() => setStageUI(BuildStage.STUDIO)}
+          onClick={() => setStage(BuildStage.STUDIO)}
           className="px-6 py-4 rounded-xl border border-white/10 hover:bg-white/10 transition-all"
         >
           ← Back to Studio

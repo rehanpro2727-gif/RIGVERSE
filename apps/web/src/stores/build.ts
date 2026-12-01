@@ -13,6 +13,7 @@ import type {
 import type { ComponentSpecs } from '@/models/product';
 import { ComponentCategory, AccessoryCategory, BuildStage } from '@shared/types';
 import { usePricingStore } from '@/stores/pricing';
+import { useUIStore } from '@/stores/ui';
 import { apiFetch } from '@/lib/api';
 import { computeTotals } from '@/lib/totals';
 import { getProductSpecs } from '@/lib/catalog';
@@ -133,6 +134,8 @@ export const useBuildStore = create<BuildStoreState>()(
 
         setStage(stage) {
           set({ stage });
+          // Keep UIStore.stage in sync so TopBar/page reflect the same stage.
+          useUIStore.getState().setStage(stage);
         },
 
         selectComponent(category, component) {
@@ -289,6 +292,8 @@ export const useBuildStore = create<BuildStoreState>()(
               isDirty: false,
               lastSavedAt: b.updatedAt ? new Date(b.updatedAt).getTime() : null,
             });
+            // Sync UIStore stage to the hydrated stage so page/TopBar stay consistent.
+            useUIStore.getState().setStage(b.stage ?? BuildStage.FORGE);
             refresh();
           } catch (e) {
             set({ isHydrating: false });

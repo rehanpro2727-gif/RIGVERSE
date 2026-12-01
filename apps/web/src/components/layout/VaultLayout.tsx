@@ -5,6 +5,7 @@ import { ReactNode, useState } from 'react';
 import { TopBar } from './TopBar';
 import { LeftRail } from './LeftRail';
 import { RightPanel } from './RightPanel';
+import { DynamicPricingPanel } from './DynamicPricingPanel';
 import { BottomDrawer } from './BottomDrawer';
 import { useBuildStore } from '@/stores/build';
 import { useUIStore } from '@/stores/ui';
@@ -35,7 +36,7 @@ export function VaultLayout({ children }: { children: ReactNode }) {
       <TopBar stage={stage} onStageChange={setStage} />
 
       {/* Main 5-region grid */}
-      <div className="grid h-full w-full grid-cols-[280px_1fr_360px] grid-rows-[auto_1fr_auto]">
+      <div className="grid h-full w-full grid-cols-[280px_1fr_360px_300px] grid-rows-[auto_1fr_auto]">
         {/* Left Rail - Component Categories */}
         <LeftRail className="row-span-2 border-r border-rigverse-border bg-rigverse-panel/50" />
 
@@ -48,9 +49,12 @@ export function VaultLayout({ children }: { children: ReactNode }) {
         {/* Right Panel - Contextual (Build Summary / Compatibility / Properties)} */}
         <RightPanel className="row-span-2 border-l border-rigverse-border bg-rigverse-panel/50" stage={stage} />
 
+        {/* Dynamic Pricing - Live price freshness, price chips, savings vs MRP */}
+        <DynamicPricingPanel className="row-span-2 border-l border-rigverse-border bg-rigverse-panel/50" />
+
         {/* Bottom Drawer - Expanded Details / Asset Library */}
         <BottomDrawer
-          className="col-span-3 border-t border-rigverse-border bg-rigverse-panel/60"
+          className="col-span-4 border-t border-rigverse-border bg-rigverse-panel/60"
           isOpen={isDrawerOpen}
           onClose={toggleDrawer}
           content={drawerContent}
