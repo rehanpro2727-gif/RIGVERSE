@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/async.js';
 import {
   createPriceRecord,
   deletePriceRecord,
@@ -8,9 +9,9 @@ import {
 
 const router = Router();
 
-router.get('/', listPriceRecords);
-router.post('/', createPriceRecord);
-router.get('/:id', getPriceRecord);
-router.delete('/:id', deletePriceRecord);
+router.get('/', asyncHandler(listPriceRecords));
+router.post('/', asyncHandler(createPriceRecord));
+router.get('/:id', asyncHandler(getPriceRecord));
+router.delete('/:id', asyncHandler(deletePriceRecord));
 
 export default router;

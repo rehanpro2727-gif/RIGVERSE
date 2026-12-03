@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ComponentCategory } from '@shared/types';
 import { useBuildStore, useUIStore } from '@/hooks/stores';
 import { motion } from 'framer-motion';
+import { getProduct } from '@/lib/catalog';
 
 const CATEGORIES: { category: ComponentCategory; label: string; icon: string }[] = [
   { category: ComponentCategory.CPU, label: 'CPU', icon: '⚡' },
@@ -21,7 +22,8 @@ const CATEGORIES: { category: ComponentCategory; label: string; icon: string }[]
 
 export function LeftRail({ className }: { className?: string }) {
   const [selectedCategory, setSelectedCategory] = useState<ComponentCategory | null>(null);
-  const { components, selectComponent } = useBuildStore();
+  const components = useBuildStore((s) => s.components);
+  const setFocusedCategory = useBuildStore((s) => s.setFocusedCategory);
 
   useEffect(() => {
     const first = Object.values(components).find((c) => c !== null && !c.hidden);
@@ -31,7 +33,25 @@ export function LeftRail({ className }: { className?: string }) {
   }, [components, selectedCategory]);
 
   const component = selectedCategory ? components[selectedCategory] : null;
-  const { runCompatibilityCheck, saveBuild } = useBuildStore();
+
+  // The build store only keeps product ids, so look the name up in the catalog.
+  const [productName, setProductName] = useState<string | null>(null);
+  const productId = component?.productId;
+  useEffect(() => {
+    setProductName(null);
+    if (!productId) return;
+    let cancelled = false;
+    getProduct(productId)
+      .then((p) => {
+        if (!cancelled) setProductName(p?.name ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [productId]);
+  const runCompatibilityCheck = useBuildStore((s) => s.runCompatibilityCheck);
+  const saveBuild = useBuildStore((s) => s.saveBuild);
   const showToast = useUIStore((s) => s.showToast);
 
   const handleRunCompatibility = () => {
@@ -72,7 +92,7 @@ export function LeftRail({ className }: { className?: string }) {
 
       {/* Category grid */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {CATEGORIES.map(({ category, label, icon }) => {
             const isSelected = selectedCategory === category;
             const comp = components[category];
@@ -83,9 +103,8 @@ export function LeftRail({ className }: { className?: string }) {
                 key={category}
                 onClick={() => {
                   setSelectedCategory(category);
-                  if (comp) {
-                    selectComponent(category, comp);
-                  }
+                  // Highlight the part in the 3D canvas; re-selecting it would only re-run totals/compat and mark the build dirty.
+                  setFocusedCategory(comp ? category : null);
                 }}
                 className={`
                   p-3 rounded-xl border border-transparent transition-all duration-200 flex flex-col items-center gap-1.5
@@ -114,10 +133,10 @@ export function LeftRail({ className }: { className?: string }) {
           >
             <div className="flex items-center gap-3 mb-2">
               <div className="w-6 h-6 rounded-full bg-white/[0.1] flex items-center justify-center text-[10px]">
-                {component.productId.slice(-4)}
+                {(productName ?? component.productId).slice(0, 2).toUpperCase()}
               </div>
               <div className="flex-1">
-                <div className="text-xs font-semibold text-white truncate">{component.productId}</div>
+                <div className="text-xs font-semibold text-white truncate">{productName ?? component.productId}</div>
                 <div className="text-[10px] text-rigverse-neon-cyan font-mono uppercase">Selected</div>
               </div>
             </div>

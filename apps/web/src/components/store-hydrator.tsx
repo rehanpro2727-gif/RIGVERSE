@@ -21,7 +21,13 @@ export function StoreHydrator() {
       useSessionStore.persist.rehydrate(),
     ]).finally(async () => {
       if (cancelled) return;
-      await seedDemoSnapshots();
+      // Snapshot seeding calls the API. If it is down, don't let the rejection go unhandled
+      // or skip the steps below; the Forge panel shows its own "couldn't load" state.
+      try {
+        await seedDemoSnapshots();
+      } catch (e) {
+        console.warn('Price snapshots could not be loaded:', e);
+      }
       useSessionStore.getState().setGuestSession();
       useBuildStore.getState().recalcTotals();
       useBuildStore.getState().runCompatibilityCheck();

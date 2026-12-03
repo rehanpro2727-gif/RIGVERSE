@@ -10,10 +10,10 @@ export async function apiFetch<T = unknown>(
   init?: RequestInit,
 ): Promise<{ success: boolean; data: T; error?: string; meta?: any }> {
   const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
-  });
+  // Spread init first: a later `...init` would replace the merged headers whenever the caller passes any.
+  const headers = new Headers(init?.headers);
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const res = await fetch(url, { ...init, headers });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(json?.error ?? `Request failed (${res.status})`);

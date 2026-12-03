@@ -3,8 +3,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@shared/*": ["../../shared/src/*"],
-      "three/examples/jsm/*": ["./node_modules/@types/three/examples/jsm/*"]
+      "@shared/*": ["../../shared/src/*"]
     },
     "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],

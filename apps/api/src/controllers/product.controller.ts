@@ -83,7 +83,9 @@ export const getProduct = async (req: Request, res: Response) => {
 
 export const updateProduct = async (req: Request, res: Response) => {
   const data = ProductSchema.partial().parse(req.body);
-  const updateData: Record<string, unknown> = { ...data };
+  // price / mrp / sellerId / inStock belong to PriceRecord, not Product; Prisma rejects unknown columns.
+  const { price: _price, mrp: _mrp, sellerId: _sellerId, inStock: _inStock, ...productFields } = data;
+  const updateData: Record<string, unknown> = { ...productFields };
   if (data.name && !data.slug) {
     updateData.slug = slugify(data.name);
   }

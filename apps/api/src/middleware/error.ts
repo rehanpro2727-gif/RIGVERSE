@@ -20,6 +20,7 @@ export const errorHandler = (
 ) => {
   let statusCode = 500;
   let message = 'Internal server error';
+  let details: unknown;
 
   if (err instanceof AppError) {
     statusCode = err.statusCode;
@@ -27,14 +28,28 @@ export const errorHandler = (
   } else if (err.name === 'ZodError') {
     statusCode = 400;
     message = 'Validation error';
+    details = (err as Error & { issues?: unknown }).issues;
   } else if (err.name === 'PrismaClientKnownRequestError') {
-    statusCode = 400;
-    message = 'Database request failed';
+    const code = (err as Error & { code?: string }).code;
+    if (code === 'P2025') {
+      // update/delete on an id that does not exist
+      statusCode = 404;
+      message = 'Record not found';
+    } else if (code === 'P2002') {
+      statusCode = 409;
+      message = 'A record with this value already exists';
+    } else {
+      statusCode = 400;
+      message = 'Database request failed';
+    }
   }
+
+  if (statusCode >= 500) console.error(err);
 
   res.status(statusCode).json({
     success: false,
     error: message,
+    ...(details !== undefined && { details }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 };

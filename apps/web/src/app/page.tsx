@@ -11,7 +11,6 @@ import { ForgePanel } from '@/components/pc-forge/ForgePanel';
 import { StudioPanel } from '@/components/pc-forge/StudioPanel';
 import { ShowcasePanel } from '@/components/pc-forge/ShowcasePanel';
 import { SceneControls } from '@/components/scene-controls';
-import { VaultLayout } from '@/components/layout/VaultLayout';
 
 // RIGVERSE visual identity constants
 const NEON_COLORS = {

@@ -1,42 +1,35 @@
-// RIGVERSE — Central Canvas (Phase 2: R3F wired + interactivity)
-// 3D workspace canvas driven by the scene store and build store.
-// Features: OrbitControls, clickable hotspots per component, focus highlight,
-// stage-synced camera presets, view preset buttons.
+// RIGVERSE — Central Canvas
+// 3D workspace driven by the scene store and build store.
+// Features: OrbitControls, clickable component meshes, focus highlight,
+// stage-synced and button-driven camera presets, assembled/exploded view.
+//
+// R3F hooks (useFrame / useThree) only work in components rendered *inside* <Canvas>,
+// so everything that needs them lives in SceneRig / the mesh components below, and the
+// outer CentralCanvas only reads stores and renders the DOM overlay.
 
 'use client';
 
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-const RGBA = THREE.RGBAFormat;
-import { Canvas, ThreeElements, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { BlendFunction } from 'postprocessing';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import {
-  EffectComposer,
-  Bloom,
-  ChromaticAberration,
-  Noise,
-  Vignette,
-} from '@react-three/postprocessing';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer, Bloom, ChromaticAberration, Noise, Vignette } from '@react-three/postprocessing';
 import { useSceneStore, useBuildStore, useUIStore } from '@/hooks/stores';
 import { ComponentCategory } from '@shared/types';
 import { DEFAULT_DPR_CAP, MAX_TRIANGLE_BUDGET } from '@shared/types/constants';
-import { BuildComponent, Accessory } from '@/models/build';
+import type { BuildComponent, Accessory } from '@/models/build';
+import type { CameraPreset, PostFXSettings } from '@/models/scene';
 import { SCENES } from '@/stores/scene';
 import { getProductSpecs } from '@/lib/catalog';
+import {
+  DEFAULT_COMPONENT_POSITIONS,
+  accessoryFallbackPosition,
+  explodedPosition,
+  resolvePosition,
+  type Vec3,
+} from '@/lib/scene-layout';
 import { ComponentSpecsViewer } from '@/components/pc-forge/ComponentSpecsViewer';
-import { useEffect, useRef } from 'react';
-
-// Fiber's three-types.d.ts declares `declare module 'react'` to extend
-// JSX.IntrinsicElements with ThreeElements, but tsc isn't picking up that
-// augmentation under jsx: preserve + isolatedModules. Re-declare it here so
-// mesh, boxGeometry, ambientLight, pointLight, primitive etc. are valid JSX.
-declare module 'react' {
-  namespace JSX {
-    interface IntrinsicElements extends ThreeElements {}
-  }
-}
-
-type MeshStandardMaterial = THREE.MeshStandardMaterial;
 
 const CATEGORY_COLORS: Record<ComponentCategory, string> = {
   [ComponentCategory.CPU]: '#A5FF00',
@@ -49,157 +42,322 @@ const CATEGORY_COLORS: Record<ComponentCategory, string> = {
   [ComponentCategory.COOLING]: '#75E600',
 };
 
-const VIEW_PRESETS: Record<string, { position: [number, number, number]; target: [number, number, number]; fov: number }> = {
+const VIEW_PRESETS: Record<string, CameraPreset> = {
   Isometric: { position: [2.6, 1.6, 3.2], target: [0, 0.3, 0], fov: 50 },
-  Front:     { position: [0, 0.6, 4.2], target: [0, 0.3, 0], fov: 45 },
-  Top:       { position: [0, 5.2, 0.6], target: [0, 0.3, 0], fov: 45 },
-  Side:      { position: [4.2, 0.6, 0], target: [0, 0.3, 0], fov: 45 },
+  Front: { position: [0, 0.6, 4.2], target: [0, 0.3, 0], fov: 45 },
+  Top: { position: [0, 5.2, 0.6], target: [0, 0.3, 0], fov: 45 },
+  Side: { position: [4.2, 0.6, 0], target: [0, 0.3, 0], fov: 45 },
 };
+
+const FALLBACK_CAMERA: CameraPreset = { position: [0, 0.9, 2.4], target: [0, 0.45, 0], fov: 50 };
+
+/**
+ * The scene is ~3.2 units wide, but a side-panel layout can leave the canvas portrait-shaped,
+ * where a vertical-fov camera crops the sides. Dolly the camera back when the aspect is narrow.
+ */
+function fitScale(width: number, height: number): number {
+  const aspect = width / Math.max(1, height);
+  return Math.max(1, 1.45 / aspect);
+}
+
+function scaledFromTarget(position: Vec3, target: Vec3, k: number): Vec3 {
+  return [
+    target[0] + (position[0] - target[0]) * k,
+    target[1] + (position[1] - target[1]) * k,
+    target[2] + (position[2] - target[2]) * k,
+  ];
+}
+
+/** Ease a mesh towards its exploded/assembled position without re-rendering React. */
+function easeToward(obj: THREE.Object3D, goal: Vec3, rate = 0.12) {
+  obj.position.set(
+    THREE.MathUtils.lerp(obj.position.x, goal[0], rate),
+    THREE.MathUtils.lerp(obj.position.y, goal[1], rate),
+    THREE.MathUtils.lerp(obj.position.z, goal[2], rate),
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Scene pieces (rendered inside <Canvas>)                                    */
+/* -------------------------------------------------------------------------- */
+
+/** Drives the explosion progress, the OrbitControls and animated camera moves. */
+function SceneRig({ explosionRef }: { explosionRef: { current: number } }) {
+  const { camera, gl } = useThree();
+  const size = useThree((st) => st.size);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const goal = useRef({ position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50, active: false });
+  const preset = useSceneStore((s) => s.activeCameraPreset ?? s.scene?.camera ?? FALLBACK_CAMERA);
+
+  // Create the controls once per camera/renderer and snap to the current preset.
+  useEffect(() => {
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 16;
+    // Grabbing the scene cancels any camera animation that is still running.
+    const cancel = () => {
+      goal.current.active = false;
+    };
+    controls.addEventListener('start', cancel);
+
+    const start = useSceneStore.getState().activeCameraPreset ?? useSceneStore.getState().scene?.camera ?? FALLBACK_CAMERA;
+    const { clientWidth: width, clientHeight: height } = gl.domElement;
+    camera.position.set(...scaledFromTarget(start.position, start.target, fitScale(width, height)));
+    controls.target.set(...start.target);
+    if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+      (camera as THREE.PerspectiveCamera).fov = start.fov;
+      (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
+    }
+    controls.update();
+
+    controlsRef.current = controls;
+    return () => {
+      controls.removeEventListener('start', cancel);
+      controls.dispose();
+      controlsRef.current = null;
+    };
+  }, [camera, gl]);
+
+  // A new preset (stage change or a view button) starts a smooth move.
+  useEffect(() => {
+    goal.current.position.set(...scaledFromTarget(preset.position, preset.target, fitScale(size.width, size.height)));
+    goal.current.target.set(...preset.target);
+    goal.current.fov = preset.fov;
+    goal.current.active = true;
+  }, [preset, size.width, size.height]);
+
+  useFrame(() => {
+    const target = useSceneStore.getState().viewMode === 'exploded' ? 1 : 0;
+    explosionRef.current = THREE.MathUtils.lerp(explosionRef.current, target, 0.08);
+
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const g = goal.current;
+    if (g.active) {
+      camera.position.lerp(g.position, 0.08);
+      controls.target.lerp(g.target, 0.08);
+      const cam = camera as THREE.PerspectiveCamera;
+      if (cam.isPerspectiveCamera && Math.abs(cam.fov - g.fov) > 0.01) {
+        cam.fov = THREE.MathUtils.lerp(cam.fov, g.fov, 0.08);
+        cam.updateProjectionMatrix();
+      }
+      if (camera.position.distanceTo(g.position) < 0.01 && controls.target.distanceTo(g.target) < 0.01) {
+        g.active = false;
+      }
+    }
+    controls.update();
+  });
+
+  return null;
+}
+
+/** Scene background: solid colour, vertical gradient or a placeholder stepped ramp. */
+function SceneBackground({ type, color }: { type: 'hdr' | 'gradient' | 'solid'; color: string }) {
+  const { scene } = useThree();
+
+  useEffect(() => {
+    const previous = scene.background;
+    let texture: THREE.Texture | null = null;
+
+    if (type === 'solid') {
+      scene.background = new THREE.Color(color);
+    } else if (type === 'hdr') {
+      // 2x2 RGBA ramp (16 bytes). Stands in for a real HDRI until one is loaded.
+      texture = new THREE.DataTexture(
+        new Uint8Array([0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255, 192, 192, 192, 255]),
+        2,
+        2,
+        THREE.RGBAFormat,
+      );
+      texture.magFilter = THREE.LinearFilter;
+      texture.minFilter = THREE.LinearFilter;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      scene.background = texture;
+    } else {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+        gradient.addColorStop(0, new THREE.Color(color).getStyle());
+        gradient.addColorStop(1, '#050705');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 2, 256);
+      }
+      texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      scene.background = texture;
+    }
+
+    return () => {
+      texture?.dispose();
+      scene.background = previous;
+    };
+  }, [scene, type, color]);
+
+  return null;
+}
+
+function PostEffects({ fx }: { fx: PostFXSettings }) {
+  const caOffset = useMemo(() => new THREE.Vector2(0.0015, 0), []);
+
+  const effects: JSX.Element[] = [];
+  if (fx.bloom) {
+    effects.push(
+      <Bloom
+        key="bloom"
+        blendFunction={BlendFunction.NORMAL}
+        intensity={fx.bloomIntensity}
+        luminanceThreshold={0.1}
+        luminanceSmoothing={0.95}
+      />,
+    );
+  }
+  if (fx.chromaticAberration) {
+    effects.push(<ChromaticAberration key="ca" offset={caOffset} radialModulation modulationOffset={0.15} />);
+  }
+  if (fx.filmGrain) {
+    effects.push(<Noise key="noise" blendFunction={BlendFunction.SCREEN} opacity={0.04} />);
+  }
+  if (fx.vignette) {
+    effects.push(<Vignette key="vignette" blendFunction={BlendFunction.NORMAL} eskil={false} darkness={0.7} offset={0.25} />);
+  }
+  if (effects.length === 0) return null;
+
+  return <EffectComposer>{effects}</EffectComposer>;
+}
 
 function ComponentMesh({
   comp,
   category,
+  basePosition,
   boxSegs,
   focused,
   explosionRef,
-  onClick,
+  onSelect,
   onExpand,
 }: {
   comp: BuildComponent;
   category: ComponentCategory;
+  basePosition: Vec3;
   boxSegs: number;
   focused: boolean;
-  /** Ref holding explosion progress (0 = assembled, 1 = fully exploded) */
+  /** 0 = assembled, 1 = fully exploded. */
   explosionRef: { current: number };
-  onClick: (category: ComponentCategory) => void;
-  onExpand?: (productId: string) => void;
+  onSelect: (category: ComponentCategory) => void;
+  onExpand: (productId: string) => void;
 }) {
-  const color = new THREE.Color(CATEGORY_COLORS[category]);
-  const emissiveIntensity = focused ? 0.9 : 0.4;
+  const color = useMemo(() => new THREE.Color(CATEGORY_COLORS[category]), [category]);
   const meshRef = useRef<THREE.Mesh>(null);
-
-  // Exploded offset: spread outward from origin along the mount direction.
-  const [mx, my, mz] = comp.position ?? [0, 0, 0];
-  const len = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
-  const EXPLODE_DIST = 1.6;
-  const targetOffset = [(mx / len) * EXPLODE_DIST, (my / len) * EXPLODE_DIST, (mz / len) * EXPLODE_DIST];
+  const hovered = useRef(false);
 
   useFrame(() => {
-    if (meshRef.current) {
-      // gentle hover breathe on focused component
-      const t = performance.now() * 0.002;
-      const mat = meshRef.current.material as MeshStandardMaterial;
-      mat.emissiveIntensity = THREE.MathUtils.lerp(
-        mat.emissiveIntensity,
-        focused ? 0.85 + 0.1 * Math.sin(t * 1.5) : emissiveIntensity,
-        0.05,
-      );
-      // Smoothly translate to exploded/assembled position imperatively (no React re-render).
-      const progress = explosionRef.current;
-      meshRef.current.position.set(
-        THREE.MathUtils.lerp(meshRef.current.position.x, mx + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.y, my + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.z, mz + targetOffset[2] * progress, 0.12),
-      );
-    }
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const t = performance.now() * 0.002;
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    const goal = focused ? 0.85 + 0.1 * Math.sin(t * 1.5) : hovered.current ? 0.7 : 0.4;
+    mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, goal, 0.1);
+    easeToward(mesh, explodedPosition(basePosition, explosionRef.current));
   });
 
   return (
     <mesh
       ref={meshRef}
-      position={comp.position ?? [0, 0, 0]}
+      position={basePosition}
       rotation={comp.rotation ?? [0, 0, 0]}
       castShadow
       receiveShadow
-      onPointerDown={() => {
-        onClick(category);
-        onExpand?.(comp.productId);
-      }}
-      onPointerOver={(e) => {
+      onPointerDown={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        (e.currentTarget as any).userData.hovered = true;
+        onSelect(category);
+        onExpand(comp.productId);
       }}
-      onPointerOut={(e) => {
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        (e.currentTarget as any).userData.hovered = false;
+        hovered.current = true;
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        hovered.current = false;
+        document.body.style.cursor = '';
       }}
     >
       <boxGeometry args={[0.7, 0.7, 0.7, boxSegs, boxSegs, boxSegs]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={emissiveIntensity} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
     </mesh>
   );
 }
 
-function HotspotRing({ category, position, explosionRef }: { category: ComponentCategory; position: [number, number, number]; explosionRef: { current: number } }) {
-  const color = CATEGORY_COLORS[category];
+function HotspotRing({
+  category,
+  basePosition,
+  explosionRef,
+}: {
+  category: ComponentCategory;
+  basePosition: Vec3;
+  explosionRef: { current: number };
+}) {
   const { camera } = useThree();
-  const ringRef = useRef<THREE.Mesh>(null);
   const groupRef = useRef<THREE.Group>(null);
-
-  // Keep the ring facing the camera (billboard) every frame.
-  useFrame(() => {
-    if (ringRef.current) {
-      ringRef.current.lookAt(camera.position);
-      ringRef.current.rotation.order = 'YXZ';
-    }
-  });
-
-  const [px, py, pz] = position;
-  const len = Math.sqrt(px * px + py * py + pz * pz) || 1;
-  const EXPLODE_DIST = 1.6;
-  const targetOffset = [(px / len) * EXPLODE_DIST, (py / len) * EXPLODE_DIST, (pz / len) * EXPLODE_DIST];
+  const ringRef = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
-    if (groupRef.current) {
-      const progress = explosionRef.current;
-      groupRef.current.position.set(
-        THREE.MathUtils.lerp(groupRef.current.position.x, px + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(groupRef.current.position.y, py + 0.62 + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(groupRef.current.position.z, pz + targetOffset[2] * progress, 0.12),
-      );
+    const group = groupRef.current;
+    if (group) {
+      const p = explodedPosition(basePosition, explosionRef.current);
+      easeToward(group, [p[0], p[1] + 0.62, p[2]]);
     }
+    // Billboard: keep the ring facing the camera.
+    ringRef.current?.lookAt(camera.position);
   });
 
   return (
-    <group ref={groupRef} position={[px, py + 0.62, pz]}>
-      <mesh
-        ref={ringRef}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={1.35}
-      >
+    <group ref={groupRef} position={[basePosition[0], basePosition[1] + 0.62, basePosition[2]]}>
+      {/* raycast disabled so the ring never blocks clicks on the part behind it */}
+      <mesh ref={ringRef} scale={1.35} raycast={() => null}>
         <torusGeometry args={[0.28, 0.035, 16, 32]} />
-        <meshBasicMaterial color={color} transparent opacity={0.9} />
+        <meshBasicMaterial color={CATEGORY_COLORS[category]} transparent opacity={0.9} />
       </mesh>
     </group>
   );
 }
 
-function AccessoryMesh({ acc, sphereSegs, explosionRef, onExpand }: { acc: Accessory; sphereSegs: number; explosionRef: { current: number }; onExpand?: (productId: string) => void }) {
-  const [ax, ay, az] = acc.position;
-  const len = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-  const EXPLODE_DIST = 1.6;
-  const targetOffset = [(ax / len) * EXPLODE_DIST, (ay / len) * EXPLODE_DIST, (az / len) * EXPLODE_DIST];
+function AccessoryMesh({
+  acc,
+  basePosition,
+  sphereSegs,
+  explosionRef,
+  onExpand,
+}: {
+  acc: Accessory;
+  basePosition: Vec3;
+  sphereSegs: number;
+  explosionRef: { current: number };
+  onExpand: (productId: string) => void;
+}) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
-    if (meshRef.current) {
-      const progress = explosionRef.current;
-      meshRef.current.position.set(
-        THREE.MathUtils.lerp(meshRef.current.position.x, ax + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.y, ay + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.z, az + targetOffset[2] * progress, 0.12),
-      );
-    }
+    if (meshRef.current) easeToward(meshRef.current, explodedPosition(basePosition, explosionRef.current));
   });
 
   return (
     <mesh
       ref={meshRef}
-      position={acc.position}
+      position={basePosition}
       rotation={acc.rotation}
       castShadow
       receiveShadow
-      onPointerDown={() => onExpand?.(acc.productId)}
+      onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        onExpand(acc.productId);
+      }}
     >
       <sphereGeometry args={[0.3, sphereSegs, sphereSegs]} />
       <meshStandardMaterial color="#A5FF00" emissive="#A5FF00" emissiveIntensity={0.3} />
@@ -207,198 +365,107 @@ function AccessoryMesh({ acc, sphereSegs, explosionRef, onExpand }: { acc: Acces
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Public component                                                           */
+/* -------------------------------------------------------------------------- */
+
 export function CentralCanvas({ className, stage }: { className?: string; stage?: string }) {
   const scene = useSceneStore((s) => s.scene);
   const lightingRig = useSceneStore((s) => s.lightingRig);
   const postFx = useSceneStore((s) => s.postFx);
   const dprCap = useSceneStore((s) => s.dprCap);
   const triangleBudget = useSceneStore((s) => s.triangleBudget);
+  const viewMode = useSceneStore((s) => s.viewMode);
+  const setViewMode = useSceneStore((s) => s.setViewMode);
+  const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
+  const updateSceneState = useSceneStore((s) => s.updateSceneState);
   const components = useBuildStore((s) => s.components);
   const accessories = useBuildStore((s) => s.accessories);
   const focusedCategory = useBuildStore((s) => s.focusedCategory);
   const setFocusedCategory = useBuildStore((s) => s.setFocusedCategory);
-  const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
-  const updateSceneState = useSceneStore((s) => s.updateSceneState);
-  const viewMode = useSceneStore((s) => s.viewMode);
-  const setViewMode = useSceneStore((s) => s.setViewMode);
   const setDrawerContent = useUIStore((s) => s.setDrawerContent);
   const toggleDrawer = useUIStore((s) => s.toggleDrawer);
+  const showToast = useUIStore((s) => s.showToast);
 
-  const handleExpandComponent = async (productId: string) => {
-    const specs = await getProductSpecs(productId);
-    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
-    toggleDrawer();
-  };
-
-  const handleExpandAccessory = async (productId: string) => {
-    const specs = await getProductSpecs(productId);
-    setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
-    toggleDrawer();
-  };
-
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
-  // Explosion progress: 0 = assembled at mount positions, 1 = fully exploded outward.
-  // Kept in a ref + state so useFrame mutates it imperatively without re-rendering
-  // React every frame; ComponentMesh reads it directly via its own internal lerp.
+  // Explosion progress lives in a ref so meshes can ease towards it every frame without re-rendering React.
   const explosionRef = useRef(0);
 
-  // Smoothly animate explosion progress toward target based on viewMode.
-  useFrame(() => {
-    const target = viewMode === 'exploded' ? 1 : 0;
-    explosionRef.current = THREE.MathUtils.lerp(explosionRef.current, target, 0.08);
-  });
+  const openSpecs = async (productId: string) => {
+    try {
+      const specs = await getProductSpecs(productId);
+      setDrawerContent(<ComponentSpecsViewer specs={specs ?? null} />);
+      // toggleDrawer would close an already open drawer, so only toggle when it is shut.
+      if (!useUIStore.getState().isDrawerOpen) toggleDrawer();
+    } catch {
+      showToast('Could not load product details.', 'error');
+    }
+  };
+
+  // BuildStage values are upper-case ('FORGE'); SCENES keys are lower-case.
+  useEffect(() => {
+    const preset = SCENES[(stage ?? 'forge').toLowerCase() as keyof typeof SCENES]?.camera;
+    if (!preset) return;
+    setCameraPreset(preset);
+    updateSceneState({ cameraPosition: preset.position, cameraTarget: preset.target });
+  }, [stage, setCameraPreset, updateSceneState]);
 
   const budgetFactor = Math.min(16, Math.max(1, Math.round((triangleBudget ?? MAX_TRIANGLE_BUDGET) / 50000)));
   const boxSegs = Math.min(8, Math.ceil(budgetFactor / 2));
-  const sphereSegs = Math.min(32, Math.ceil(budgetFactor * 2));
+  const sphereSegs = Math.min(32, Math.max(8, Math.ceil(budgetFactor * 2)));
 
-  const cameraPreset = scene?.camera ?? { position: [0, 0.9, 2.4], target: [0, 0.45, 0], fov: 50 };
-  const bgColor = scene?.environment.color ?? '#050705';
-  const envType = scene?.environment.type ?? 'gradient';
-
-  const key = lightingRig?.key ?? { intensity: 2.2, color: '#A5FF00', position: [2.5, 3, 2.5] };
-  const fill = lightingRig?.fill ?? { intensity: 0.8, color: '#75E600', position: [-2.5, 2, 1.5] };
-  const rim = lightingRig?.rim ?? { intensity: 1.5, color: '#A5FF00', position: [0, 2.5, -2.5] };
+  const initialCamera = scene?.camera ?? FALLBACK_CAMERA;
+  const key = lightingRig?.key ?? { intensity: 2.2, color: '#A5FF00', position: [2.5, 3, 2.5] as Vec3 };
+  const fill = lightingRig?.fill ?? { intensity: 0.8, color: '#75E600', position: [-2.5, 2, 1.5] as Vec3 };
+  const rim = lightingRig?.rim ?? { intensity: 1.5, color: '#A5FF00', position: [0, 2.5, -2.5] as Vec3 };
   const ambient = lightingRig?.ambient ?? { intensity: 0.35, color: '#1A1A2E' };
-
-  // Sync camera preset when stage changes.
-  useEffect(() => {
-    if (!scene) return;
-    const preset = SCENES[stage as 'forge' | 'studio' | 'showcase'] ?? scene;
-    const cam = preset.camera;
-    setCameraPreset({ position: cam.position, target: cam.target, fov: cam.fov });
-    updateSceneState({ cameraPosition: cam.position, cameraTarget: cam.target });
-  }, [stage, scene, setCameraPreset, updateSceneState]);
-
-  // Imperative OrbitControls setup (not an Object3D, so it can't be a JSX child).
-  const { camera, gl } = useThree();
-  useEffect(() => {
-    if (!canvasRef.current || !camera) return;
-    const controls = new OrbitControls(camera, canvasRef.current);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.enableZoom = true;
-    controls.enablePan = false;
-    controls.autoRotate = false;
-    controls.minDistance = 1.2;
-    controls.maxDistance = 9;
-    controls.target.set(...cameraPreset.target);
-    controlsRef.current = controls;
-    return () => controls.dispose();
-  }, [camera, cameraPreset]);
-
-  // Pump damping each frame.
-  useFrame(() => {
-    if (controlsRef.current) controlsRef.current.update();
-  });
 
   return (
     <div className={['relative h-full w-full bg-rigverse-bg overflow-hidden', className].filter(Boolean).join(' ')}>
       <Canvas
-        ref={canvasRef}
-        camera={{ position: cameraPreset.position, fov: cameraPreset.fov, lookAt: cameraPreset.target }}
-        dpr={dprCap ?? DEFAULT_DPR_CAP}
-        shadows
+        camera={{ position: initialCamera.position, fov: initialCamera.fov }}
+        dpr={Math.min(dprCap ?? DEFAULT_DPR_CAP, DEFAULT_DPR_CAP)}
+        shadows="percentage"
       >
+        <SceneRig explosionRef={explosionRef} />
+        <SceneBackground type={scene?.environment.type ?? 'gradient'} color={scene?.environment.color ?? '#050705'} />
+
         <ambientLight intensity={ambient.intensity} color={ambient.color} />
         <pointLight intensity={key.intensity} color={key.color} position={key.position} castShadow />
         <pointLight intensity={fill.intensity} color={fill.color} position={fill.position} />
         <pointLight intensity={rim.intensity} color={rim.color} position={rim.position} />
 
-        {/* Environment background */}
-        {envType === 'solid' ? (
-          <primitive object={new THREE.Color(bgColor)} attach="background" />
-        ) : envType === 'hdr' ? (
-          <primitive
-            object={
-              (() => {
-                const tex = new THREE.DataTexture(
-                  new Uint8Array([
-                    0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255, 192,
-                    192, 192, 192, 255,
-                  ]),
-                  2,
-                  2,
-                  RGBA
-                );
-                tex.needsUpdate = true;
-                return tex;
-              })()
-            }
-            attach="background"
-          />
-        ) : (
-          <primitive
-            object={
-              (() => {
-                const gradCanvas = document.createElement('canvas');
-                gradCanvas.width = 2;
-                gradCanvas.height = 256;
-                const ctx = gradCanvas.getContext('2d')!;
-                const top = new THREE.Color(bgColor);
-                const bottom = new THREE.Color('#050705');
-                const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-                gradient.addColorStop(0, top.getStyle());
-                gradient.addColorStop(1, bottom.getStyle());
-                ctx.fillStyle = gradient;
-                ctx.fillRect(0, 0, 2, 256);
-                const tex = new THREE.CanvasTexture(gradCanvas);
-                return tex;
-              })()
-            }
-            attach="background"
-          />
-        )}
-
-        {postFx.bloom || postFx.chromaticAberration || postFx.filmGrain || postFx.vignette ? (
-          <EffectComposer>
-            {postFx.bloom && (
-              <Bloom
-                blendFunction={BlendFunction.NORMAL}
-                intensity={postFx.bloomIntensity}
-                luminanceThreshold={0.1}
-                luminanceSmoothing={0.95}
-              />
-            )}
-            {postFx.chromaticAberration && (
-              <ChromaticAberration offset={[0.0015, 0]} radialModulation />
-            )}
-            {postFx.filmGrain && (
-              <Noise blendFunction={BlendFunction.SCREEN} opacity={0.04} />
-            )}
-            {postFx.vignette && (
-              <Vignette
-                blendFunction={BlendFunction.NORMAL}
-                eskil={false}
-                darkness={0.7}
-                offset={0.25}
-              />
-            )}
-          </EffectComposer>
-        ) : null}
+        <PostEffects fx={postFx} />
 
         {Object.entries(components).map(([category, comp]) => {
           if (!comp || comp.hidden) return null;
           const cat = category as ComponentCategory;
+          const basePosition = resolvePosition(comp.position, DEFAULT_COMPONENT_POSITIONS[cat]);
           return (
             <group key={comp.productId}>
               <ComponentMesh
                 comp={comp}
                 category={cat}
+                basePosition={basePosition}
                 boxSegs={boxSegs}
                 focused={focusedCategory === cat}
                 explosionRef={explosionRef}
-                onClick={setFocusedCategory}
-                onExpand={handleExpandComponent}
+                onSelect={setFocusedCategory}
+                onExpand={openSpecs}
               />
-              <HotspotRing category={cat} position={comp.position ?? [0, 0, 0]} explosionRef={explosionRef} />
+              <HotspotRing category={cat} basePosition={basePosition} explosionRef={explosionRef} />
             </group>
           );
         })}
 
-        {accessories.map((acc) => (
-          <AccessoryMesh key={acc.productId} acc={acc} sphereSegs={sphereSegs} explosionRef={explosionRef} onExpand={handleExpandAccessory} />
+        {accessories.map((acc, index) => (
+          <AccessoryMesh
+            key={`${acc.productId}-${index}`}
+            acc={acc}
+            basePosition={resolvePosition(acc.position, accessoryFallbackPosition(index, accessories.length))}
+            sphereSegs={sphereSegs}
+            explosionRef={explosionRef}
+            onExpand={openSpecs}
+          />
         ))}
       </Canvas>
 
@@ -408,24 +475,23 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
         {Object.entries(VIEW_PRESETS).map(([name, preset]) => (
           <button
             key={name}
-            onClick={() => {
-              const c = controlsRef.current;
-              if (!c) return;
-              c.target.set(...preset.target);
-              const pos = preset.position;
-              c.object.position.set(pos[0], pos[1], pos[2]);
-              c.update();
-              setCameraPreset({ position: preset.position, target: preset.target, fov: preset.fov });
-            }}
-            className="w-10 h-10 rounded-lg border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-rigverse-muted hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center"
+            type="button"
+            // Pass a copy so choosing the same view twice still counts as a change.
+            onClick={() => setCameraPreset({ ...preset })}
+            className="min-w-[4.5rem] h-9 px-2 rounded-lg border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-rigverse-muted hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center"
           >
             {name}
           </button>
         ))}
         {/* Assembled / Exploded toggle */}
         <button
+          type="button"
           onClick={() => setViewMode(viewMode === 'assembled' ? 'exploded' : 'assembled')}
-          className={`w-10 h-10 rounded-lg border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-rigverse-muted hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center ${viewMode === 'exploded' ? 'bg-rigverse-neon-cyan/20 border-rigverse-neon-cyan/50 text-rigverse-neon-cyan' : ''}`}
+          className={`min-w-[4.5rem] h-9 px-2 rounded-lg border text-[10px] font-semibold hover:bg-white/10 hover:text-white hover:border-white/30 transition-all flex items-center justify-center ${
+            viewMode === 'exploded'
+              ? 'bg-rigverse-neon-cyan/20 border-rigverse-neon-cyan/50 text-rigverse-neon-cyan'
+              : 'bg-white/[0.03] border-white/10 text-rigverse-muted'
+          }`}
         >
           {viewMode === 'assembled' ? 'Explode' : 'Assemble'}
         </button>

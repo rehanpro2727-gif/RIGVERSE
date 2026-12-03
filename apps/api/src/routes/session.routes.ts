@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/async.js';
 import {
   createSession,
   deleteSession,
@@ -9,10 +10,10 @@ import {
 
 const router = Router();
 
-router.get('/', listSessions);
-router.post('/', createSession);
-router.get('/:id', getSession);
-router.put('/:id', updateSession);
-router.delete('/:id', deleteSession);
+router.get('/', asyncHandler(listSessions));
+router.post('/', asyncHandler(createSession));
+router.get('/:id', asyncHandler(getSession));
+router.put('/:id', asyncHandler(updateSession));
+router.delete('/:id', asyncHandler(deleteSession));
 
 export default router;

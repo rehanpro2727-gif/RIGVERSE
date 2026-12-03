@@ -29,12 +29,33 @@ export function ForgePanel() {
 
   const [selectedCategory, setSelectedCategory] = useState<ComponentCategory>(ComponentCategory.CPU);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const selectedComponent = components[selectedCategory];
 
   useEffect(() => {
-    getProductsByCategory(selectedCategory).then(setProducts);
-  }, [selectedCategory]);
+    // `cancelled` stops a slow response for a previous category from overwriting the current one.
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+    getProductsByCategory(selectedCategory)
+      .then((list) => {
+        if (!cancelled) setProducts(list);
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setProducts([]);
+        setLoadError(e instanceof Error ? e.message : 'Could not load products');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, reloadKey]);
 
   const handleContinue = () => {
     if (selectedCount === 0) {
@@ -58,7 +79,23 @@ export function ForgePanel() {
 
       <div className="mb-8 glass-panel p-6">
         <h2 className="text-xl font-semibold mb-6">Choose {selectedCategory}</h2>
-        {products.length > 0 ? (
+        {isLoading ? (
+          <p className="text-center py-12 text-rigverse-muted" role="status">
+            Loading products…
+          </p>
+        ) : loadError ? (
+          <div className="text-center py-12" role="alert">
+            <h3 className="text-xl font-semibold mb-2 text-rose">Couldn&apos;t load products</h3>
+            <p className="text-rigverse-muted mb-1">{loadError}</p>
+            <p className="text-rigverse-muted text-sm mb-6">
+              Products come from the API. Make sure it is running (<code className="font-mono">npm run dev:api</code>) and the
+              database is up.
+            </p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="btn-neon">
+              Try again
+            </button>
+          </div>
+        ) : products.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {products.map((product) => (
               <ProductCard

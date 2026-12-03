@@ -43,6 +43,8 @@ interface ApiProductResponse {
 /** In-memory cache for catalog data */
 let catalogCache: CatalogProduct[] | null = null;
 let cacheTimestamp = 0;
+/** Shared in-flight request, so many callers at once (one per product card) trigger one fetch, not N. */
+let inflight: Promise<CatalogProduct[]> | null = null;
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 /** Fetch all products from the API and map to CatalogProduct */
@@ -51,42 +53,33 @@ async function fetchCatalog(): Promise<CatalogProduct[]> {
   if (catalogCache && now - cacheTimestamp < CACHE_TTL_MS) {
     return catalogCache;
   }
+  if (!inflight) {
+    inflight = loadCatalog().finally(() => {
+      inflight = null;
+    });
+  }
+  return inflight;
+}
 
-  const res = await apiFetch<ApiProduct[]>(`${API_PREFIX}/products?limit=200`);
+async function loadCatalog(): Promise<CatalogProduct[]> {
+  // The API caps product pages at 100.
+  const res = await apiFetch<ApiProduct[]>(`${API_PREFIX}/products?limit=100`);
   const apiProducts = res.data ?? [];
 
-  // We need price data — fetch snapshots for all products
-  // In production, this would be a single aggregated endpoint
-  const snapshotsRes = await apiFetch<any[]>(`${API_PREFIX}/prices?limit=200`);
-  const snapshots = snapshotsRes.data ?? [];
+  // GET /prices returns price records (one per seller per product), not snapshots.
+  // Keep the cheapest record per product.
+  const pricesRes = await apiFetch<any[]>(`${API_PREFIX}/prices`);
+  const priceRecords = pricesRes.data ?? [];
 
-  // Build a map of best prices by productId
   const priceMap = new Map<string, { price: number; mrp: number }>();
-  for (const snap of snapshots) {
-    if (snap.productId && snap.bestPrice != null) {
-      const existing = priceMap.get(snap.productId);
-      if (!existing || snap.bestPrice < existing.price) {
-        priceMap.set(snap.productId, {
-          price: snap.bestPrice,
-          mrp: snap.bestPrice * 1.1, // Approximate MRP as 110% of best price
+  for (const pr of priceRecords) {
+    if (pr.productId && pr.price != null) {
+      const existing = priceMap.get(pr.productId);
+      if (!existing || pr.price < existing.price) {
+        priceMap.set(pr.productId, {
+          price: pr.price,
+          mrp: pr.originalPrice ?? pr.price * 1.1,
         });
-      }
-    }
-  }
-
-  // Fallback: if no snapshots, try price records
-  if (priceMap.size === 0) {
-    const pricesRes = await apiFetch<any[]>(`${API_PREFIX}/prices?limit=200`);
-    const priceRecords = pricesRes.data ?? [];
-    for (const pr of priceRecords) {
-      if (pr.productId && pr.price != null) {
-        const existing = priceMap.get(pr.productId);
-        if (!existing || pr.price < existing.price) {
-          priceMap.set(pr.productId, {
-            price: pr.price,
-            mrp: pr.originalPrice ?? pr.price * 1.1,
-          });
-        }
       }
     }
   }
@@ -107,7 +100,7 @@ async function fetchCatalog(): Promise<CatalogProduct[]> {
   });
 
   catalogCache = mapped;
-  cacheTimestamp = now;
+  cacheTimestamp = Date.now();
   return mapped;
 }
 
@@ -115,6 +108,7 @@ async function fetchCatalog(): Promise<CatalogProduct[]> {
 export function clearCatalogCache(): void {
   catalogCache = null;
   cacheTimestamp = 0;
+  inflight = null;
 }
 
 /** Get a single product by ID */

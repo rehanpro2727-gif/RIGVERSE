@@ -35,8 +35,12 @@ export const getSession = async (req: Request, res: Response) => {
 };
 
 export const updateSession = async (req: Request, res: Response) => {
-  const data = SessionSchema.partial().parse(req.body);
-  const session = await prisma.session.update({ where: { id: req.params.id }, data });
+  // `tokens` is accepted by the schema but is not a Session column, so it must not reach Prisma.
+  const { tokens: _tokens, expiresAt, ...fields } = SessionSchema.partial().parse(req.body);
+  const session = await prisma.session.update({
+    where: { id: req.params.id },
+    data: { ...fields, ...(expiresAt && { expiresAt: new Date(expiresAt) }) },
+  });
   res.json({ success: true, data: session });
 };
 

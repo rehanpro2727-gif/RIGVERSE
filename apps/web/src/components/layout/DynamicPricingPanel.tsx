@@ -125,7 +125,7 @@ export function DynamicPricingPanel({ className }: { className?: string }) {
         </div>
 
         {/* Totals row: subtotal, shipping, savings vs MRP */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 border-t border-white/[0.06] pt-3">
+        <div className="grid grid-cols-1 gap-3 mb-4 border-t border-white/[0.06] pt-3">
           <div>
             <p className="text-[10px] text-rigverse-muted uppercase tracking-wider mb-1">
               Build Total
