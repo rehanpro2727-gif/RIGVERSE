@@ -1,0 +1,2 @@
+$ tsx watch src/index.ts
+Rigverse API listening on port 4000

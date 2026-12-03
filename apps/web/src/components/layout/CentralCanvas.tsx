@@ -24,7 +24,7 @@ import { BuildComponent, Accessory } from '@/models/build';
 import { SCENES } from '@/stores/scene';
 import { getProductSpecs } from '@/lib/catalog';
 import { ComponentSpecsViewer } from '@/components/pc-forge/ComponentSpecsViewer';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 // Fiber's three-types.d.ts declares `declare module 'react'` to extend
 // JSX.IntrinsicElements with ThreeElements, but tsc isn't picking up that
@@ -74,7 +74,8 @@ function ComponentMesh({
   onClick: (category: ComponentCategory) => void;
   onExpand?: (productId: string) => void;
 }) {
-  const color = new THREE.Color(CATEGORY_COLORS[category]);
+  // Memoized so the THREE.Color isn't reallocated on every render of every mesh.
+  const color = useMemo(() => new THREE.Color(CATEGORY_COLORS[category]), [category]);
   const emissiveIntensity = focused ? 0.9 : 0.4;
   const meshRef = useRef<THREE.Mesh>(null);
 
@@ -95,12 +96,23 @@ function ComponentMesh({
         0.05,
       );
       // Smoothly translate to exploded/assembled position imperatively (no React re-render).
+      // Early-out when already at target to avoid needless lerp math each frame.
       const progress = explosionRef.current;
-      meshRef.current.position.set(
-        THREE.MathUtils.lerp(meshRef.current.position.x, mx + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.y, my + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.z, mz + targetOffset[2] * progress, 0.12),
-      );
+      const tx = mx + targetOffset[0] * progress;
+      const ty = my + targetOffset[1] * progress;
+      const tz = mz + targetOffset[2] * progress;
+      const p = meshRef.current.position;
+      if (
+        Math.abs(p.x - tx) > 1e-4 ||
+        Math.abs(p.y - ty) > 1e-4 ||
+        Math.abs(p.z - tz) > 1e-4
+      ) {
+        p.set(
+          THREE.MathUtils.lerp(p.x, tx, 0.12),
+          THREE.MathUtils.lerp(p.y, ty, 0.12),
+          THREE.MathUtils.lerp(p.z, tz, 0.12),
+        );
+      }
     }
   });
 
@@ -152,11 +164,21 @@ function HotspotRing({ category, position, explosionRef }: { category: Component
   useFrame(() => {
     if (groupRef.current) {
       const progress = explosionRef.current;
-      groupRef.current.position.set(
-        THREE.MathUtils.lerp(groupRef.current.position.x, px + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(groupRef.current.position.y, py + 0.62 + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(groupRef.current.position.z, pz + targetOffset[2] * progress, 0.12),
-      );
+      const tx = px + targetOffset[0] * progress;
+      const ty = py + 0.62 + targetOffset[1] * progress;
+      const tz = pz + targetOffset[2] * progress;
+      const p = groupRef.current.position;
+      if (
+        Math.abs(p.x - tx) > 1e-4 ||
+        Math.abs(p.y - ty) > 1e-4 ||
+        Math.abs(p.z - tz) > 1e-4
+      ) {
+        p.set(
+          THREE.MathUtils.lerp(p.x, tx, 0.12),
+          THREE.MathUtils.lerp(p.y, ty, 0.12),
+          THREE.MathUtils.lerp(p.z, tz, 0.12),
+        );
+      }
     }
   });
 
@@ -184,11 +206,21 @@ function AccessoryMesh({ acc, sphereSegs, explosionRef, onExpand }: { acc: Acces
   useFrame(() => {
     if (meshRef.current) {
       const progress = explosionRef.current;
-      meshRef.current.position.set(
-        THREE.MathUtils.lerp(meshRef.current.position.x, ax + targetOffset[0] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.y, ay + targetOffset[1] * progress, 0.12),
-        THREE.MathUtils.lerp(meshRef.current.position.z, az + targetOffset[2] * progress, 0.12),
-      );
+      const tx = ax + targetOffset[0] * progress;
+      const ty = ay + targetOffset[1] * progress;
+      const tz = az + targetOffset[2] * progress;
+      const p = meshRef.current.position;
+      if (
+        Math.abs(p.x - tx) > 1e-4 ||
+        Math.abs(p.y - ty) > 1e-4 ||
+        Math.abs(p.z - tz) > 1e-4
+      ) {
+        p.set(
+          THREE.MathUtils.lerp(p.x, tx, 0.12),
+          THREE.MathUtils.lerp(p.y, ty, 0.12),
+          THREE.MathUtils.lerp(p.z, tz, 0.12),
+        );
+      }
     }
   });
 
@@ -205,6 +237,53 @@ function AccessoryMesh({ acc, sphereSegs, explosionRef, onExpand }: { acc: Acces
       <meshStandardMaterial color="#A5FF00" emissive="#A5FF00" emissiveIntensity={0.3} />
     </mesh>
   );
+}
+
+// Phase 6: memoized scene background. The previous inline JSX allocated a new
+// THREE.Color / DataTexture / CanvasTexture on every render and never disposed
+// them, leaking GPU memory. This builds the texture once per (type, color) pair
+// and disposes the previous one on change/unmount.
+function SceneBackground({ type, color }: { type: 'hdr' | 'gradient' | 'solid'; color: string }) {
+  const texture = useMemo(() => {
+    if (type === 'solid') {
+      return new THREE.Color(color);
+    }
+    if (type === 'hdr') {
+      const tex = new THREE.DataTexture(
+        new Uint8Array([
+          0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255, 192,
+          192, 192, 192, 255,
+        ]),
+        2,
+        2,
+        RGBA,
+      );
+      tex.needsUpdate = true;
+      return tex;
+    }
+    // gradient
+    const gradCanvas = document.createElement('canvas');
+    gradCanvas.width = 2;
+    gradCanvas.height = 256;
+    const ctx = gradCanvas.getContext('2d')!;
+    const top = new THREE.Color(color);
+    const bottom = new THREE.Color('#050705');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient.addColorStop(0, top.getStyle());
+    gradient.addColorStop(1, bottom.getStyle());
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 2, 256);
+    return new THREE.CanvasTexture(gradCanvas);
+  }, [type, color]);
+
+  // Dispose the previous texture when it changes or the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (texture instanceof THREE.Texture) texture.dispose();
+    };
+  }, [texture]);
+
+  return <primitive object={texture} attach="background" />;
 }
 
 export function CentralCanvas({ className, stage }: { className?: string; stage?: string }) {
@@ -306,50 +385,8 @@ export function CentralCanvas({ className, stage }: { className?: string; stage?
         <pointLight intensity={fill.intensity} color={fill.color} position={fill.position} />
         <pointLight intensity={rim.intensity} color={rim.color} position={rim.position} />
 
-        {/* Environment background */}
-        {envType === 'solid' ? (
-          <primitive object={new THREE.Color(bgColor)} attach="background" />
-        ) : envType === 'hdr' ? (
-          <primitive
-            object={
-              (() => {
-                const tex = new THREE.DataTexture(
-                  new Uint8Array([
-                    0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255, 192,
-                    192, 192, 192, 255,
-                  ]),
-                  2,
-                  2,
-                  RGBA
-                );
-                tex.needsUpdate = true;
-                return tex;
-              })()
-            }
-            attach="background"
-          />
-        ) : (
-          <primitive
-            object={
-              (() => {
-                const gradCanvas = document.createElement('canvas');
-                gradCanvas.width = 2;
-                gradCanvas.height = 256;
-                const ctx = gradCanvas.getContext('2d')!;
-                const top = new THREE.Color(bgColor);
-                const bottom = new THREE.Color('#050705');
-                const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-                gradient.addColorStop(0, top.getStyle());
-                gradient.addColorStop(1, bottom.getStyle());
-                ctx.fillStyle = gradient;
-                ctx.fillRect(0, 0, 2, 256);
-                const tex = new THREE.CanvasTexture(gradCanvas);
-                return tex;
-              })()
-            }
-            attach="background"
-          />
-        )}
+        {/* Environment background — memoized + disposed to avoid GPU texture leaks */}
+        <SceneBackground type={envType} color={bgColor} />
 
         {postFx.bloom || postFx.chromaticAberration || postFx.filmGrain || postFx.vignette ? (
           <EffectComposer>

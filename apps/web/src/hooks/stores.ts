@@ -6,6 +6,7 @@ export { usePricingStore } from '@/stores/pricing';
 export { useSceneStore } from '@/stores/scene';
 export { useUIStore } from '@/stores/ui';
 export { useSessionStore } from '@/stores/session';
+export { useBreakpoints } from './useBreakpoints';
 
 import { useMemo } from 'react';
 import { useBuildStore } from '@/stores/build';

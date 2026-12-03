@@ -59,6 +59,11 @@ interface UIStoreState {
   isDrawerOpen: boolean;
   drawerContent: ReactNode | null;
 
+  // Mobile side drawers
+  isLeftRailOpen: boolean;
+  isRightPanelOpen: boolean;
+  isPricingOpen: boolean;
+
   // Controls
   touchControls: boolean;
   hapticsEnabled: boolean;
@@ -123,6 +128,10 @@ export const useUIStore = create<UIStoreState>()(
       isDrawerOpen: false,
       drawerContent: null,
 
+      isLeftRailOpen: false,
+      isRightPanelOpen: false,
+      isPricingOpen: false,
+
       touchControls: true,
       hapticsEnabled: true,
       mouseSensitive: 1,
@@ -153,6 +162,26 @@ export const useUIStore = create<UIStoreState>()(
 
       setDrawerContent(content) {
         set({ ...get(), drawerContent: content });
+      },
+
+      // Mobile side drawers
+      toggleLeftRail() {
+        set({ ...get(), isLeftRailOpen: !get().isLeftRailOpen });
+      },
+      setLeftRailOpen(open: boolean) {
+        set({ isLeftRailOpen: open });
+      },
+      toggleRightPanel() {
+        set({ ...get(), isRightPanelOpen: !get().isRightPanelOpen });
+      },
+      setRightPanelOpen(open: boolean) {
+        set({ isRightPanelOpen: open });
+      },
+      togglePricing() {
+        set({ ...get(), isPricingOpen: !get().isPricingOpen });
+      },
+      setPricingOpen(open: boolean) {
+        set({ isPricingOpen: open });
       },
 
       setDeviceBreakpoints(isMobile, isTablet, isDesktop) {
