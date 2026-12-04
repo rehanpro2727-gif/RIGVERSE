@@ -323,7 +323,7 @@ function HotspotRing({
   return (
     <group ref={groupRef} position={[basePosition[0], basePosition[1] + 0.62, basePosition[2]]}>
       {/* raycast disabled so the ring never blocks clicks on the part behind it */}
-      <mesh ref={ringRef} scale={1.35} raycast={() => null}>
+      <mesh ref={ringRef} scale={0.9} raycast={() => null}>
         <torusGeometry args={[0.28, 0.035, 16, 32]} />
         <meshBasicMaterial color={CATEGORY_COLORS[category]} transparent opacity={0.9} />
       </mesh>
