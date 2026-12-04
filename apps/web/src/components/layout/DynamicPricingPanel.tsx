@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PriceFreshness } from '@shared/types';
 import { STALE_PRICE_MS, FRESH_PRICE_MS } from '@shared/types/constants';
 import type { BuildComponent } from '@/models/build';
@@ -57,25 +57,27 @@ export function DynamicPricingPanel({ className }: { className?: string }) {
   const totals = useBuildTotals();
 
   const [productCache, setProductCache] = useState<Map<string, CatalogProduct>>(new Map());
+  const productCacheRef = useRef(productCache);
+  productCacheRef.current = productCache;
 
   useEffect(() => {
     const selected = Object.values(components).filter(
       (c): c is BuildComponent => c !== null && !c.hidden,
     );
     const productIds = new Set(selected.map((c) => c.productId));
-    const missing = [...productIds].filter((id) => !productCache.has(id));
+    const missing = [...productIds].filter((id) => !productCacheRef.current.has(id));
     if (missing.length > 0) {
       Promise.all(
         missing.map((id) =>
           getProduct(id).then((p) => (p ? [id, p] as [string, CatalogProduct] | null : null)),
         ),
       ).then((results) => {
-        const newCache = new Map(productCache);
+        const newCache = new Map(productCacheRef.current);
         results.forEach((r) => r && newCache.set(r[0], r[1]));
         setProductCache(newCache);
       });
     }
-  }, [components, productCache]);
+  }, [components]);
 
   const selectedComponentList = (): BuildComponent[] => {
     return Object.values(components).filter(

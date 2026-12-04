@@ -7,3 +7,6 @@ dist/
 *.tsbuildinfo
 .claude/*.local.json
 .claude/scheduled_tasks.*
+
+# Logs
+*.log

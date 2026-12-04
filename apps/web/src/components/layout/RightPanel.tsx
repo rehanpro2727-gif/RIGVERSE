@@ -4,38 +4,38 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BuildStage } from '@shared/types/enums';
 import type { BuildComponent } from '@/models/build';
 import { useBuildStore, useBuildTotals, usePricingStore } from '@/hooks/stores';
 import { getProduct } from '@/lib/catalog';
 import { formatINR } from '@/lib/totals';
-import { motion } from 'framer-motion';
 
 export function RightPanel({ className, stage }: { className?: string; stage?: BuildStage }) {
-  const { compatReport } = useBuildStore();
+  const { compatReport, components } = useBuildStore();
   const totals = useBuildTotals();
   const { snapshots } = usePricingStore();
   const [activeTab, setActiveTab] = useState<'summary' | 'compatibility' | 'properties'>('summary');
 
   const [productCache, setProductCache] = useState<Map<string, any>>(new Map());
+  const productCacheRef = useRef(productCache);
+  productCacheRef.current = productCache;
 
   useEffect(() => {
-    const components = useBuildStore.getState().components;
     const selected = Object.values(components).filter(
       (c): c is BuildComponent => c !== null && !c.hidden,
     );
     const productIds = new Set(selected.map((c) => c.productId));
-    const missing = [...productIds].filter((id) => !productCache.has(id));
+    const missing = [...productIds].filter((id) => !productCacheRef.current.has(id));
     if (missing.length > 0) {
       Promise.all(missing.map((id) => getProduct(id).then((p) => [id, p] as [string, any] | null)))
         .then((results) => {
-          const newCache = new Map(productCache);
+          const newCache = new Map(productCacheRef.current);
           results.forEach((r) => r && newCache.set(r[0], r[1]));
           setProductCache(newCache);
         });
     }
-  }, [productCache]);
+  }, [components]);
 
   const componentPrice = (comp: BuildComponent) => {
     const snap = snapshots[comp.productId];

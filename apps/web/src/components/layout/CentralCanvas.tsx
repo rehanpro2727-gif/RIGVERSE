@@ -70,10 +70,13 @@ function scaledFromTarget(position: Vec3, target: Vec3, k: number): Vec3 {
 
 /** Ease a mesh towards its exploded/assembled position without re-rendering React. */
 function easeToward(obj: THREE.Object3D, goal: Vec3, rate = 0.12) {
-  obj.position.set(
-    THREE.MathUtils.lerp(obj.position.x, goal[0], rate),
-    THREE.MathUtils.lerp(obj.position.y, goal[1], rate),
-    THREE.MathUtils.lerp(obj.position.z, goal[2], rate),
+  const p = obj.position;
+  // Already there: skip the lerp math (runs for every mesh every frame).
+  if (Math.abs(p.x - goal[0]) < 1e-4 && Math.abs(p.y - goal[1]) < 1e-4 && Math.abs(p.z - goal[2]) < 1e-4) return;
+  p.set(
+    THREE.MathUtils.lerp(p.x, goal[0], rate),
+    THREE.MathUtils.lerp(p.y, goal[1], rate),
+    THREE.MathUtils.lerp(p.z, goal[2], rate),
   );
 }
 
