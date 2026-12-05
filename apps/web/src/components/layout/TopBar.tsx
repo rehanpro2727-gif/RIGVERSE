@@ -7,6 +7,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BuildStage } from '@shared/types/enums';
 import { useBuildStore } from '@/hooks/stores';
+import { useUIStore } from '@/stores/ui';
 import { motion } from 'framer-motion';
 
 const STAGES: { id: BuildStage; label: string; hint: string }[] = [
@@ -17,6 +18,9 @@ const STAGES: { id: BuildStage; label: string; hint: string }[] = [
 
 export function TopBar({ stage, onStageChange }: { stage: BuildStage; onStageChange: (s: BuildStage) => void }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const openBuyAll = useUIStore((s) => s.openBuyAll);
+  const components = useBuildStore((s) => s.components);
+  const hasComponents = Object.values(components).some((c) => c !== null && !c.hidden);
 
   return (
     <header className="h-16 border-b border-rigverse-border bg-rigverse-panel/40 backdrop-blur-md flex items-center justify-between px-6 z-20">
@@ -74,20 +78,25 @@ export function TopBar({ stage, onStageChange }: { stage: BuildStage; onStageCha
 
       {/* Global Actions */}
       <div className="flex items-center gap-3">
-        <button className="px-4 py-2 rounded-xl text-xs font-semibold border border-white/[0.08] bg-white/[0.03] text-rigverse-muted hover:text-white hover:bg-white/10 transition-all">
+        <button className="hidden sm:block px-4 py-2 rounded-xl text-xs font-semibold border border-white/[0.08] bg-white/[0.03] text-rigverse-muted hover:text-white hover:bg-white/10 transition-all">
           Saved Builds
         </button>
-        <button className="px-4 py-2 rounded-xl text-xs font-semibold border border-white/[0.08] bg-white/[0.03] text-rigverse-muted hover:text-white hover:bg-white/10 transition-all">
+        <button className="hidden sm:block px-4 py-2 rounded-xl text-xs font-semibold border border-white/[0.08] bg-white/[0.03] text-rigverse-muted hover:text-white hover:bg-white/10 transition-all">
           Share
         </button>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="w-10 h-10 rounded-xl bg-rigverse-neon-cyan text-black font-bold text-xs flex items-center justify-center shadow-[0_0_20px_rgba(165,255,0,0.4)] hover:shadow-[0_0_35px_rgba(165,255,0,0.6)] transition-all"
-          title="Start Build"
-        >
-          ▶
-        </motion.button>
+        {hasComponents && (
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={openBuyAll}
+            className="px-4 py-2 rounded-xl bg-rigverse-neon-cyan text-black font-bold text-xs tracking-wide shadow-[0_0_20px_rgba(165,255,0,0.35)] hover:shadow-[0_0_40px_rgba(165,255,0,0.6)] transition-all flex items-center gap-1.5"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            Buy All
+          </motion.button>
+        )}
       </div>
 
       {/* Mobile stage dropdown */}

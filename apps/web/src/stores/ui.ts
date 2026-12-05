@@ -64,6 +64,9 @@ interface UIStoreState {
   isRightPanelOpen: boolean;
   isPricingOpen: boolean;
 
+  // Buy All modal
+  isBuyAllOpen: boolean;
+
   // Controls
   touchControls: boolean;
   hapticsEnabled: boolean;
@@ -83,6 +86,8 @@ interface UIStoreState {
   setRightPanelOpen(open: boolean): void;
   togglePricing(): void;
   setPricingOpen(open: boolean): void;
+  openBuyAll(): void;
+  closeBuyAll(): void;
 
   setDeviceBreakpoints(isMobile: boolean, isTablet: boolean, isDesktop: boolean): void;
   openModal(name: string, data?: Record<string, unknown>): void;
@@ -137,6 +142,7 @@ export const useUIStore = create<UIStoreState>()(
       isLeftRailOpen: false,
       isRightPanelOpen: false,
       isPricingOpen: false,
+      isBuyAllOpen: false,
 
       touchControls: true,
       hapticsEnabled: true,
@@ -188,6 +194,12 @@ export const useUIStore = create<UIStoreState>()(
       },
       setPricingOpen(open: boolean) {
         set({ isPricingOpen: open });
+      },
+      openBuyAll() {
+        set({ isBuyAllOpen: true });
+      },
+      closeBuyAll() {
+        set({ isBuyAllOpen: false });
       },
 
       setDeviceBreakpoints(isMobile, isTablet, isDesktop) {

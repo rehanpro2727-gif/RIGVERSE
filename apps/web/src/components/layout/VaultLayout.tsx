@@ -7,6 +7,7 @@ import { LeftRail } from './LeftRail';
 import { RightPanel } from './RightPanel';
 import { DynamicPricingPanel } from './DynamicPricingPanel';
 import { BottomDrawer } from './BottomDrawer';
+import { BuyAllModal } from './BuyAllModal';
 import { useBuildStore } from '@/stores/build';
 import { useUIStore } from '@/stores/ui';
 import { useBreakpoints } from '@/hooks/stores';
@@ -33,6 +34,8 @@ export function VaultLayout() {
   const setRightPanelOpen = useUIStore((s) => s.setRightPanelOpen);
   const setPricingOpen = useUIStore((s) => s.setPricingOpen);
   const isDesktop = useUIStore((s) => s.isDesktop);
+  const isBuyAllOpen = useUIStore((s) => s.isBuyAllOpen);
+  const closeBuyAll = useUIStore((s) => s.closeBuyAll);
 
   // Initialize breakpoint detection
   useBreakpoints();
@@ -84,6 +87,9 @@ export function VaultLayout() {
 
       {/* Bottom Drawer - Expanded details (fixed-position, so it sits outside the grid) */}
       <BottomDrawer isOpen={isDrawerOpen} onClose={toggleDrawer} content={drawerContent} />
+
+      {/* Buy All Modal */}
+      <BuyAllModal isOpen={isBuyAllOpen} onClose={closeBuyAll} />
 
       {/* Mobile side drawers (slide from left/right) */}
       <AnimatePresence>
